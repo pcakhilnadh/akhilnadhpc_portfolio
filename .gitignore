@@ -1,8 +1,19 @@
+# Node / front-end build output
 node_modules/
 dist/
-*.log
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment files and local secrets (examples are committed)
 .env
 .env.*
+!.env.example
+
+*.log
 .DS_Store
 Thumbs.db
 .vscode/

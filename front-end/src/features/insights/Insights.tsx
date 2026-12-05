@@ -62,7 +62,7 @@ type Combined = ReturnType<typeof combine>;
 async function loadInsights(): Promise<Data | null> {
   try {
     const res = await fetch("/api/insights");
-    // In `vite dev` there is no /api, and the SPA fallback answers with HTML.
+    // Served by the FastAPI back-end; when it isn't running (or isn't configured) there's no JSON.
     if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) return null;
     return (await res.json()) as Data;
   } catch {

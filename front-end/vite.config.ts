@@ -65,6 +65,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // API calls always go to the network; never answer them with the cached app shell.
+        navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
         // The avatar model is precached so the whole landing page works offline.
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webp,jpg,glb,woff2}"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
@@ -92,7 +94,12 @@ export default defineConfig({
     // jsPDF's optional add-ons (HTML/SVG rendering); the resume only draws text.
     alias: { html2canvas: emptyModule, dompurify: emptyModule, canvg: emptyModule },
   },
-  server: { port: 5000 },
+  server: {
+    port: 5000,
+    // The FastAPI back-end (back-end/, `uv run uvicorn app.main:app --reload --port 8000`).
+    // In production vercel.json routes the same paths to it on the same domain.
+    proxy: { "/api": "http://localhost:8000", "/health": "http://localhost:8000" },
+  },
   // three.js lives in the lazily-loaded avatar chunk; it never blocks first paint.
   build: { chunkSizeWarningLimit: 1100 },
 });

@@ -4,6 +4,7 @@ import { site } from "../../config/site";
 import { avatar } from "../avatar/controller";
 import { useAvatarState } from "../avatar/useAvatarState";
 import { returnFocusToSayHi } from "./SayHiButton";
+import { ChatError, streamChat, type Turn } from "./api";
 
 interface Message {
   id: number;
@@ -13,14 +14,13 @@ interface Message {
 
 const SUGGESTIONS = ["What projects have you built?", "Which ML tools do you use?", "Tell me about your experience"];
 
-/** Stand-in reply until the RAG endpoint (api/chat) exists. */
-const PLACEHOLDER_REPLY =
-  "I'm still learning to answer that. Soon I'll reply from my projects, skills and experience. For now, scroll down to explore them.";
+const TOO_MANY = "You're asking faster than I can think. Give me a minute and ask again.";
+const OFFLINE = "I can't reach my brain right now. Try again in a little while.";
 
 /**
- * ChatPanel: the conversation. Messages from the avatar arrive as `say`
- * events on the avatar controller, so whatever produces replies later (the
- * RAG backend, then TTS + lip-sync) only has to call `avatar.say(text)`.
+ * ChatPanel: the conversation. The greeting arrives as a `say` event on the
+ * avatar controller; replies to questions stream in from the back-end
+ * (POST /api/chat, see ./api.ts) and grow in place as the text arrives.
  */
 export function ChatPanel() {
   const { ready } = useAvatarState();
@@ -30,7 +30,8 @@ export function ChatPanel() {
   const nextId = useRef(0);
   const logRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const replyTimer = useRef<number | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const request = useRef<AbortController | null>(null);
 
   const add = (from: Message["from"], text: string) =>
     setMessages((list) => [...list, { id: nextId.current++, from, text }]);
@@ -60,7 +61,7 @@ export function ChatPanel() {
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.clearTimeout(replyTimer.current);
+      request.current?.abort();
     };
   }, []);
 
@@ -76,17 +77,48 @@ export function ChatPanel() {
     avatar.close();
   }
 
-  function send(text: string) {
+  async function send(text: string) {
     const question = text.trim();
-    if (!question) return;
+    if (!question || busy) return;
+    // The last few turns, so follow-up questions make sense.
+    const history: Turn[] = messages
+      .filter((m) => m.text)
+      .slice(-6)
+      .map((m) => ({ role: m.from === "avatar" ? "assistant" : "user", content: m.text }));
+
     add("visitor", question);
     setDraft("");
     setWaiting(true);
-    window.clearTimeout(replyTimer.current);
-    replyTimer.current = window.setTimeout(() => {
-      avatar.say(PLACEHOLDER_REPLY);
-      avatar.play("Nod");
-    }, 700);
+    setBusy(true);
+
+    const controller = new AbortController();
+    request.current = controller;
+    const id = nextId.current++;
+    let started = false;
+    const grow = (chunk: string) => {
+      if (!started) {
+        started = true;
+        setWaiting(false);
+        setMessages((list) => [...list, { id, from: "avatar", text: chunk }]);
+        avatar.play("Nod");
+      } else {
+        setMessages((list) => list.map((m) => (m.id === id ? { ...m, text: m.text + chunk } : m)));
+      }
+    };
+
+    try {
+      await streamChat(question, history, grow, controller.signal);
+      if (!started) grow("Hmm, I lost my words there. Ask me again?");
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      grow(started ? " …" : err instanceof ChatError && err.status === 429 ? TOO_MANY : OFFLINE);
+      avatar.play("Shake");
+    } finally {
+      if (!controller.signal.aborted) {
+        setWaiting(false);
+        setBusy(false);
+      }
+    }
   }
 
   const onSubmit = (e: FormEvent) => {
@@ -148,7 +180,7 @@ export function ChatPanel() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <button type="submit" className="np np-btn np-btn--primary np-btn--sm chat-panel__send" disabled={!draft.trim()}>
+        <button type="submit" className="np np-btn np-btn--primary np-btn--sm chat-panel__send" disabled={!draft.trim() || busy}>
           Send
         </button>
         <button type="button" className="chat-panel__close" aria-label="Close chat" title="Close chat (Esc)" onClick={close}>
