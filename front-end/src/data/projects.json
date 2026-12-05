@@ -4,8 +4,8 @@
     {
       "title": "NORA: Agentic AI Digital Worker for Medical Device Manufacturing",
       "slug": "nora-agentic-ai-digital-worker",
-      "shortDescription": "An agentic AI digital worker for a medical device manufacturing OEM that extracts data from clinical experiment documents and validates Good Documentation Practice (GDP) compliance.",
-      "longDescription": "Contributing to NORA, an Agentic AI Digital Worker for a medical device manufacturing OEM, focusing on LLM cost-performance optimization and workflow engineering for clinical experiment document data extraction and Good Documentation Practice (GDP) compliance validation. Optimized model selection, prompt engineering, context utilization and LLM call orchestration to reduce LLM inference costs by 30% while maintaining output accuracy.",
+      "shortDescription": "An agentic AI digital worker for a US medical device manufacturing OEM that extracts information from clinical experiment documents, checks them for Good Documentation Practice (GDP) compliance, and generates AI-driven validation checklists.",
+      "longDescription": "Contributing to NORA, an Agentic AI Digital Worker developed for Integer Holdings, a US medical device manufacturing OEM. NORA automates the extraction of information from clinical experiment documents, validates them for Good Documentation Practice (GDP) compliance, and uses different versions of clinical documents to generate comprehensive, AI-driven checklists that guide teams in validating their experiments. Also worked on the R&D into LLM cost-performance optimization for NORA (see LLM Cost-Performance Optimization R&D).",
       "projectType": "Project",
       "domain": [
         "Agentic AI",
@@ -20,6 +20,45 @@
       "startDate": "2026-10-01",
       "role": "Gen AI Engineer",
       "company": "Recode Solutions",
+      "problemStatement": "Teams validating clinical experiments had to extract information from documents, check GDP compliance and track changes across document versions by hand.",
+      "businessImpact": [
+        "Automates information extraction and GDP compliance checks on clinical experiment documents",
+        "AI-generated checklists guide teams through experiment validation"
+      ],
+      "workflowSteps": [
+        "Ingest clinical experiment documents",
+        "Extract the required information with LLMs",
+        "Validate the documents for Good Documentation Practice (GDP) compliance",
+        "Compare document versions to generate AI-driven checklists",
+        "Teams use the checklists to validate their experiments"
+      ],
+      "tags": [
+        "Agentic AI",
+        "Document Extraction",
+        "GDP Compliance",
+        "Checklist Generation",
+        "Clinical Documents",
+        "LLM Orchestration"
+      ]
+    },
+    {
+      "title": "LLM Cost-Performance Optimization R&D",
+      "slug": "llm-cost-performance-optimization",
+      "shortDescription": "R&D on model selection, prompt engineering, context optimization and orchestration for NORA's LLM workflows, ending in a phased rollout plan that cut inference costs by 30% without losing accuracy.",
+      "longDescription": "Shortly after joining Recode, worked on R&D into optimizing LLM performance and inference cost for NORA, an Agentic AI Digital Worker for a US medical device manufacturing OEM. Evaluated model selection, prompt engineering, context optimization and LLM call orchestration strategies against cost and accuracy, then proposed a solution that could be rolled out in phases, reducing inference costs by 30% without compromising accuracy.",
+      "projectType": "POC",
+      "domain": [
+        "Generative AI",
+        "LLM Evaluation"
+      ],
+      "industry": [
+        "Healthcare",
+        "Manufacturing"
+      ],
+      "status": "Completed",
+      "startDate": "2026-10-01",
+      "role": "Gen AI Engineer",
+      "company": "Recode Solutions",
       "highlights": [
         {
           "label": "LLM inference cost reduced",
@@ -27,29 +66,30 @@
           "category": "Cost"
         },
         {
-          "label": "Output accuracy",
+          "label": "Accuracy",
           "value": "Maintained",
           "category": "Accuracy"
         }
       ],
-      "problemStatement": "Clinical experiment documents at a medical device manufacturer must be extracted and checked against Good Documentation Practice (GDP) rules, and running that with LLMs at scale is costly.",
-      "businessImpact": [
-        "Automates data extraction and GDP compliance checks on clinical experiment documents",
-        "Cut LLM inference costs by 30% without losing output accuracy"
-      ],
+      "problemStatement": "NORA's LLM workflows over clinical documents were costly to run, and any saving had to keep output accuracy intact in a regulated, compliance-driven domain.",
       "workflowSteps": [
-        "Ingest clinical experiment documents",
-        "Extract the required data with LLMs",
-        "Validate the documents against Good Documentation Practice (GDP) rules",
-        "Tune model selection, prompts, context and call orchestration for cost and accuracy"
+        "Compare candidate models on cost and accuracy for each workflow step",
+        "Refine prompts with prompt engineering",
+        "Optimize the context sent to the model",
+        "Rework how LLM calls are orchestrated",
+        "Propose a solution that can be rolled out in phases"
+      ],
+      "businessImpact": [
+        "Inference costs reduced by 30% without compromising accuracy",
+        "A phased rollout plan that lets the savings land without disrupting the product"
       ],
       "tags": [
-        "Agentic AI",
         "LLM Cost Optimization",
+        "Model Selection",
         "Prompt Engineering",
+        "Context Optimization",
         "LLM Orchestration",
-        "Document Extraction",
-        "GDP Compliance"
+        "R&D"
       ]
     },
     {
