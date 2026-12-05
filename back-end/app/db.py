@@ -1,33 +1,25 @@
 """Database connection (Supabase Postgres via SQLAlchemy + psycopg 3).
 
-Today the app only checks that the database is reachable (/api/v1/health). No tables yet.
-
-TODO (chat log): save every chat turn so visitors' questions and the model's answers can be
-reviewed later. One flat table is enough to start, no relations:
-    chat_messages(
-        id, created_at,
-        session_id,            -- random id per open chat, generated in the browser
-        question, reply,
-        guard_category, guard_layer, guard_reason,
-        provider, model,
-        input_tokens, output_tokens,   -- needs usage reported by app/llm.py providers
-        latency_ms, ip_hash            -- hash, never the raw IP
-    )
-Steps: add SQLAlchemy models + Alembic migrations (as in MyMoney), make the providers in
-app/llm.py return token usage, then write one row in app/routers/chat.py after each reply
-(in the background, so a slow insert never delays the answer).
+Tables live in app/models.py and are created by Alembic migrations (back-end/migrations):
+    cd back-end && uv run alembic upgrade head
 """
 
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.pool import NullPool
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import settings
 
 log = logging.getLogger(__name__)
+
+
+class Base(DeclarativeBase):
+    pass
 
 
 def normalize_url(url: str) -> str:
@@ -45,15 +37,34 @@ def get_engine() -> Engine | None:
         return None
     return create_engine(
         normalize_url(settings.database_url),
-        # Supabase's pooler (port 6543) already pools connections, and serverless
-        # instances come and go, so don't keep our own pool.
-        poolclass=NullPool,
+        # A couple of warm connections per instance: opening one to Supabase takes ~1 s.
+        # Supabase's pooler (port 6543) does the real pooling behind them.
+        pool_size=2,
+        max_overflow=3,
+        pool_pre_ping=True,
+        pool_recycle=300,
         connect_args={
             "connect_timeout": 5,
             # The transaction pooler can't keep server-side prepared statements.
             "prepare_threshold": None,
         },
     )
+
+
+@lru_cache(maxsize=1)
+def _sessions() -> sessionmaker | None:
+    engine = get_engine()
+    return sessionmaker(engine, expire_on_commit=False) if engine else None
+
+
+@contextmanager
+def session_scope() -> Iterator[Session]:
+    """A transaction: commits on success, rolls back on error."""
+    factory = _sessions()
+    if factory is None:
+        raise RuntimeError("DATABASE_URL is not set")
+    with factory() as session, session.begin():
+        yield session
 
 
 def database_status() -> str:

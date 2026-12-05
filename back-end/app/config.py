@@ -100,7 +100,13 @@ class Settings(BaseSettings):
     eval_max_tokens: int = 1000
     eval_extra_body: dict = {}
 
-    # Who the avatar is (used in the system prompt until RAG supplies real context).
+    # ---- RAG + chat log ------------------------------------------------------------
+    rag_enabled: bool = True  # retrieve portfolio chunks for each relevant question
+    rag_top_k: int = 5
+    chat_log_enabled: bool = True  # save questions and replies to chat_messages
+    ip_hash_salt: str = ""  # salt for hashing visitor IPs (set a random value in production)
+
+    # Who the avatar is (used in the system prompt alongside the retrieved context).
     persona_name: str = "Akhil Nadh"
     persona_title: str = "Gen AI Engineer"
 

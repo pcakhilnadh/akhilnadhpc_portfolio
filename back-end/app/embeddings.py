@@ -4,18 +4,7 @@ Calls any OpenAI-compatible POST {base_url}/embeddings. For NVIDIA's retrieval m
 EMBED_INPUT_TYPE=true (stored text is embedded as "passage", questions as "query") and
 EMBED_DIMENSIONS to shorten vectors (pgvector's HNSW index takes at most 2000 dimensions).
 
-TODO (RAG):
-  - Indexing script (back-end/scripts/index_portfolio.py): split front-end/src/data/*.json
-    into one chunk per project / job / skill group / certificate / degree / bio, NEVER
-    personal.json; embed them as "passage"; upsert into Supabase, re-embedding only chunks
-    whose content hash changed.
-  - Supabase tables (Alembic migration): `create extension vector`, then
-    portfolio_chunks(id, source, title, content, content_hash, updated_at,
-    embedding vector(EMBED_DIMENSIONS), tsv tsvector) with an HNSW (cosine) index on
-    embedding and a GIN index on tsv.
-  - Retrieval: embed the question as "query", take the top 5 by cosine distance and by
-    full-text rank, merge with reciprocal rank fusion, pass them to
-    persona.system_prompt(context=...).
+Used by the indexer (scripts/index_portfolio.py, "passage") and by retrieval (app/rag.py, "query").
 """
 
 from typing import Literal

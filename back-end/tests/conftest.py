@@ -7,8 +7,10 @@ from app.routers import health
 @pytest.fixture(autouse=True)
 def isolated_from_real_services(monkeypatch):
     """Tests never touch the real database or models configured in back-end/.env.
-    Every role starts offline; tests switch on what they need."""
+    Every role starts offline, with RAG and the chat log off; tests switch on what they need."""
     monkeypatch.setattr(health, "database_status", lambda: "not configured")
     monkeypatch.setattr(settings, "chat_provider", "offline")
     for role in ("chat_fallback", "guard", "embed", "eval"):
         monkeypatch.setattr(settings, f"{role}_provider", "none")
+    monkeypatch.setattr(settings, "rag_enabled", False)
+    monkeypatch.setattr(settings, "chat_log_enabled", False)

@@ -4,7 +4,7 @@ import { site } from "../../config/site";
 import { avatar } from "../avatar/controller";
 import { useAvatarState } from "../avatar/useAvatarState";
 import { returnFocusToSayHi } from "./SayHiButton";
-import { ChatError, streamChat, type ReplyMeta, type Turn } from "./api";
+import { ChatError, streamChat, visitorId, type ReplyMeta, type Turn } from "./api";
 
 interface Message {
   id: number;
@@ -20,7 +20,8 @@ function metaLabel(meta: ReplyMeta): string {
   const verdict = meta.category === "relevant" ? "relevant" : `blocked: ${meta.category}`;
   const reason = meta.reason ? ` (${meta.reason})` : "";
   const model = meta.model ? ` → ${meta.fallback ? "fallback model" : "model"}: ${meta.model}` : " → guard reply";
-  return `guard: ${verdict} via ${meta.layer}${reason}${model}`;
+  const context = meta.model ? ` · context: ${meta.sources.length ? meta.sources.join(", ") : "none"}` : "";
+  return `guard: ${verdict} via ${meta.layer}${reason}${model}${context}`;
 }
 
 const SUGGESTIONS = ["What projects have you built?", "Which ML tools do you use?", "Tell me about your experience"];
@@ -43,6 +44,8 @@ export function ChatPanel() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
+  // One id per opened chat, plus this browser's id, so the back-end can keep the conversation together.
+  const ids = useRef({ sessionId: crypto.randomUUID(), visitorId: visitorId() });
 
   const add = (from: Message["from"], text: string) =>
     setMessages((list) => [...list, { id: nextId.current++, from, text }]);
@@ -119,7 +122,7 @@ export function ChatPanel() {
     };
 
     try {
-      await streamChat(question, history, grow, controller.signal, (m) => (meta = m));
+      await streamChat(question, history, grow, controller.signal, (m) => (meta = m), ids.current);
       if (!started) grow("Hmm, I lost my words there. Ask me again?");
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -204,6 +207,7 @@ export function ChatPanel() {
           <span aria-hidden="true">×</span>
         </button>
       </form>
+      <p className="chat-panel__note">Conversations are saved to improve the avatar. Please don't share personal details.</p>
     </div>
   );
 }

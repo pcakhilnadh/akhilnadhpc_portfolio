@@ -21,6 +21,30 @@ export interface ReplyMeta {
   model: string | null;
   /** True when the main chat model failed and the fallback model answered. */
   fallback: boolean;
+  /** Portfolio chunks the answer was based on (RAG), e.g. ["projects/mytracker", ...]. */
+  sources: string[];
+}
+
+/** Which conversation and which browser a message belongs to (stored with the chat log). */
+export interface ChatIds {
+  sessionId: string;
+  visitorId: string | null;
+}
+
+const VISITOR_KEY = "chat-visitor-id";
+
+/** A random id for this browser, kept so its conversations can be grouped. Null if storage is blocked. */
+export function visitorId(): string | null {
+  try {
+    let id = localStorage.getItem(VISITOR_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(VISITOR_KEY, id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
 }
 
 export class ChatError extends Error {
@@ -38,11 +62,12 @@ export async function streamChat(
   onText: (chunk: string) => void,
   signal?: AbortSignal,
   onMeta?: (meta: ReplyMeta) => void,
+  ids?: ChatIds,
 ): Promise<void> {
   const res = await fetch(`${API_ROOT}/chat`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ message, history }),
+    body: JSON.stringify({ message, history, session_id: ids?.sessionId, visitor_id: ids?.visitorId ?? undefined }),
     signal,
   });
   const isText = res.headers.get("content-type")?.startsWith("text/plain");
@@ -62,6 +87,7 @@ export async function streamChat(
     reason: res.headers.get("x-guard-reason"),
     model: res.headers.get("x-llm-model"),
     fallback: res.headers.get("x-llm-fallback") === "1",
+    sources: (res.headers.get("x-rag-sources") ?? "").split(",").filter(Boolean),
   });
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();

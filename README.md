@@ -23,16 +23,22 @@ back-end/
     main.py                 FastAPI app: mounts each API version at /api/<v>, plus /api/version
     versions.py             API versions (v1 today) and the routers in each
     config.py               settings from env vars / back-end/.env (see .env.example)
-    db.py                   Supabase Postgres connection; /api/v1/health checks it (chat log table: TODO)
+    db.py                   Supabase Postgres connection (SQLAlchemy); /api/v1/health checks it
+    models.py               tables: users, chat_sessions, chat_messages, portfolio_chunks, eval_runs
+    indexing.py             turns front-end/src/data/*.json into RAG chunks (never personal.json)
+    rag.py                  hybrid retrieval: pgvector + full-text, merged with reciprocal rank fusion
+    chatlog.py              saves each question + reply (guard verdict, model, tokens, sources)
     llm.py                  model connectors per role (chat + fallback, guard, eval): OpenAI-compatible / Anthropic
-    embeddings.py           embeddings connector (EMBED role); RAG indexing plan (TODO)
+    embeddings.py           embeddings connector (EMBED role)
     persona.py              the avatar's system prompt (RAG context plugs in here)
     guard.py                relevance guard: rules, then a small LLM judge, before the chat model
     ratelimit.py            per-IP limits for /api/v1/chat
     routers/health.py       GET /api/v1/health: API up + database connected?
     routers/chat.py         POST /api/v1/chat: question + recent turns in, reply streamed as text
     routers/insights.py     GET /api/v1/insights: GA4 totals (service account)
+  migrations/               Alembic migrations (uv run alembic upgrade head)
   scripts/check_connectors.py  pings every configured model + the database
+  scripts/index_portfolio.py   embeds the site's data into portfolio_chunks
   tests/                    uv run pytest
 front-end/                  (paths below are inside front-end/)
 src/
@@ -99,6 +105,8 @@ Back-end (needs [uv](https://docs.astral.sh/uv/)):
 cd back-end
 cp .env.example .env               # fill in keys; with CHAT_PROVIDER=offline it runs without any
 uv sync
+uv run alembic upgrade head        # create / update the Supabase tables
+uv run python -m scripts.index_portfolio   # embed the site's data for RAG (re-run when data changes)
 uv run uvicorn app.main:app --reload --port 8000
 uv run pytest                      # tests
 ```
@@ -159,16 +167,27 @@ beyond the judge call. If the judge is down the guard fails open, because the ch
 requests. Every reply carries `X-Guard-Category`, `X-Guard-Layer` and `X-Guard-Reason` headers for debugging
 (shown under each reply in `npm run dev`, or with `?debug` in the URL). With `GUARD_PROVIDER=none` only the rules run.
 
+## Data (Supabase)
+
+Created by Alembic (`back-end/migrations`), with Row Level Security on every table so Supabase's public API
+can't read them (the back-end connects as the table owner).
+
+| Table | Holds |
+|---|---|
+| `users` | signed-in people (for the coming login: email, provider + subject) |
+| `chat_sessions` | one conversation; owned by an anonymous browser (`visitor_id`) today, by a user once login exists |
+| `chat_messages` | every question and reply: guard verdict, model, fallback, tokens, latency, RAG sources |
+| `portfolio_chunks` | the RAG index: one row per project / job / skill group / ..., `vector(1024)` (HNSW) + full-text (GIN) |
+| `eval_runs` | results of offline evals |
+
+Each answer: the guard and retrieval run in parallel; retrieval embeds the question, ranks chunks by vector
+similarity and by full-text match, merges the two rankings (reciprocal rank fusion) and passes the top 5 to the
+chat model. After the reply, the turn is saved in the background. Re-run `scripts.index_portfolio` after
+editing `front-end/src/data`; only changed chunks are re-embedded.
+
 ## TODO
 
-- **Supabase tables** (Alembic migrations, as in MyMoney): `chat_messages` (question, reply, guard verdict,
-  model, fallback, tokens, latency, hashed IP; sketch in `back-end/app/db.py`), `portfolio_chunks`
-  (pgvector `vector(1024)` + full-text column), `eval_runs`.
-- **Embeddings and indexing**: `back-end/scripts/index_portfolio.py` chunks `front-end/src/data/*.json`
-  (never `personal.json`), embeds with the `EMBED` role, upserts into `portfolio_chunks`; then hybrid retrieval
-  (pgvector + full-text, reciprocal rank fusion) feeding `persona.system_prompt(context=...)`. Plan in
-  `back-end/app/embeddings.py`.
-- **Chat log writes**: save each turn from `back-end/app/routers/chat.py` (marked TODO there) once the table exists.
+- **Login**: fill `chat_sessions.user_id` / `chat_messages.user_id` from the signed-in user; show a user their history.
 - **Evals**: guard (precision/recall), retrieval (hit@5, MRR), RAGAS (faithfulness, answer relevancy,
   context precision/recall) graded by the `EVAL` role; results in `eval_runs` and this README.
 
@@ -176,5 +195,5 @@ requests. Every reply carries `X-Guard-Category`, `X-Guard-Layer` and `X-Guard-R
 
 `vercel.json` builds `front-end/` and `back-end/` as two services in one project (Vercel "services", in beta);
 `/api/*` goes to FastAPI, everything else to the site. Keep the project's Root Directory at the
-repository root. Environment variables: `VITE_RESUME_PHONE` (front-end build), `DATABASE_URL` (Supabase pooler string), the shared keys and model variables above, and
+repository root. Environment variables: `VITE_RESUME_PHONE` (front-end build), `DATABASE_URL` (Supabase pooler string), `IP_HASH_SALT`, the shared keys and model variables above, and
 the GA4 ones (`GA_PROPERTY_ID`, `GOOGLE_CLIENT_EMAIL`, `GOOGLE_PRIVATE_KEY`) for insights.

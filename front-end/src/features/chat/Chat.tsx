@@ -10,8 +10,8 @@ export type StageProps = Omit<Avatar3DProps, "framing">;
 
 /** Head (hat brim) width in px when the avatar sits in the corner on phones / portrait tablets. */
 const CORNER_HEAD: Record<Layout, number> = { mobile: 92, tablet: 120, wide: 0 };
-/** Height of the text box row plus the panel's bottom padding (see chat.css). */
-const FORM_H = 48 + 14;
+/** Height of the text box row, the privacy note under it and the panel's bottom padding (see chat.css). */
+const FORM_H = 48 + 26 + 14;
 
 /**
  * Where the avatar stands in the chat. The 3D scene always fills the whole
