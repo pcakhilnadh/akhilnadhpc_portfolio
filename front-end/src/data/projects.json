@@ -2,6 +2,57 @@
   "$schema": "./schemas/projects.schema.json",
   "projects": [
     {
+      "title": "NORA: Agentic AI Digital Worker for Medical Device Manufacturing",
+      "slug": "nora-agentic-ai-digital-worker",
+      "shortDescription": "An agentic AI digital worker for a medical device manufacturing OEM that extracts data from clinical experiment documents and validates Good Documentation Practice (GDP) compliance.",
+      "longDescription": "Contributing to NORA, an Agentic AI Digital Worker for a medical device manufacturing OEM, focusing on LLM cost-performance optimization and workflow engineering for clinical experiment document data extraction and Good Documentation Practice (GDP) compliance validation. Optimized model selection, prompt engineering, context utilization and LLM call orchestration to reduce LLM inference costs by 30% while maintaining output accuracy.",
+      "projectType": "Project",
+      "domain": [
+        "Agentic AI",
+        "Generative AI",
+        "Document AI"
+      ],
+      "industry": [
+        "Healthcare",
+        "Manufacturing"
+      ],
+      "status": "Development",
+      "startDate": "2026-10-01",
+      "role": "Gen AI Engineer",
+      "company": "Recode Solutions",
+      "highlights": [
+        {
+          "label": "LLM inference cost reduced",
+          "value": "30%",
+          "category": "Cost"
+        },
+        {
+          "label": "Output accuracy",
+          "value": "Maintained",
+          "category": "Accuracy"
+        }
+      ],
+      "problemStatement": "Clinical experiment documents at a medical device manufacturer must be extracted and checked against Good Documentation Practice (GDP) rules, and running that with LLMs at scale is costly.",
+      "businessImpact": [
+        "Automates data extraction and GDP compliance checks on clinical experiment documents",
+        "Cut LLM inference costs by 30% without losing output accuracy"
+      ],
+      "workflowSteps": [
+        "Ingest clinical experiment documents",
+        "Extract the required data with LLMs",
+        "Validate the documents against Good Documentation Practice (GDP) rules",
+        "Tune model selection, prompts, context and call orchestration for cost and accuracy"
+      ],
+      "tags": [
+        "Agentic AI",
+        "LLM Cost Optimization",
+        "Prompt Engineering",
+        "LLM Orchestration",
+        "Document Extraction",
+        "GDP Compliance"
+      ]
+    },
+    {
       "title": "Intelligent Document Processing & Reconciliation",
       "slug": "intelligent-document-processing-reconciliation",
       "shortDescription": "AI-powered cargo invoice reconciliation platform using OCR, Azure Document Intelligence and multimodal LLMs to automate extraction, validation and discrepancy detection.",
@@ -96,6 +147,44 @@
       ]
     },
     {
+      "title": "Personalized Recommendations & Predictive Analytics",
+      "slug": "personalized-recommendations-predictive-analytics",
+      "shortDescription": "Personalized recommendations and predictive analytics built on customer behavioral data and deep learning, lifting targeted marketing campaign conversion by 6%.",
+      "longDescription": "Developed personalized recommendation and predictive analytics solutions leveraging customer behavioral data and deep learning, improving targeted marketing campaign conversion by 6%.",
+      "projectType": "Project",
+      "domain": [
+        "Machine Learning",
+        "Deep Learning",
+        "Recommender Systems"
+      ],
+      "industry": [
+        "Aviation"
+      ],
+      "status": "Completed",
+      "role": "Lead Engineer – Data Scientist",
+      "company": "Air India",
+      "highlights": [
+        {
+          "label": "Campaign conversion uplift",
+          "value": "+6%",
+          "category": "Business"
+        }
+      ],
+      "problemStatement": "Marketing campaigns reached customers with the same offers, regardless of how each customer actually behaved.",
+      "businessImpact": [
+        "Improved targeted marketing campaign conversion by 6%"
+      ],
+      "technologies": [
+        "Python"
+      ],
+      "tags": [
+        "Recommender Systems",
+        "Predictive Analytics",
+        "Deep Learning",
+        "Customer Analytics"
+      ]
+    },
+    {
       "title": "Enterprise RAG Platform for Contextual Document Retrieval",
       "slug": "enterprise-rag-platform",
       "shortDescription": "End-to-end RAG pipeline with semantic chunking and ChromaDB, answering questions over enterprise documents with exact document and page citations.",
@@ -163,6 +252,90 @@
         "Text Classification",
         "TF-IDF",
         "SVM"
+      ]
+    },
+    {
+      "title": "Predictive Defect Classification for Industrial Components",
+      "slug": "predictive-defect-classification",
+      "shortDescription": "Production-grade ML that predicts and classifies defects in industrial components for Baker Hughes GE, served through FastAPI with MLflow tracking and automated retraining.",
+      "longDescription": "Architected and deployed production-grade machine learning solutions for predictive defect classification of industrial components at Baker Hughes GE. Built scalable ML pipelines, tracked experiments and managed model versions with MLflow, served models through FastAPI-based REST APIs, containerized applications using Docker, and implemented automated retraining workflows to ensure continuous model performance.",
+      "projectType": "Project",
+      "domain": [
+        "Machine Learning",
+        "MLOps"
+      ],
+      "industry": [
+        "Industrial",
+        "Oil & Gas"
+      ],
+      "status": "Deployed",
+      "role": "Senior Software Engineer – ML Engineer",
+      "company": "Nest Digital Private Limited",
+      "problemStatement": "Defects in industrial components needed to be caught and classified early, and the models doing it had to stay accurate in production over time.",
+      "workflowSteps": [
+        "Train defect classification models in scalable ML pipelines",
+        "Track experiments and model versions in MLflow",
+        "Serve models through FastAPI REST APIs, containerized with Docker",
+        "Retrain automatically to keep model performance up"
+      ],
+      "businessImpact": [
+        "Predictive defect classification running in production for Baker Hughes GE",
+        "Automated retraining keeps models performing without manual rebuilds"
+      ],
+      "technologies": [
+        "Python",
+        "Docker",
+        "REST APIs"
+      ],
+      "frameworks": [
+        "FastAPI"
+      ],
+      "libraries": [
+        "MLflow"
+      ],
+      "tags": [
+        "Predictive Maintenance",
+        "Classification",
+        "MLOps",
+        "MLflow",
+        "FastAPI",
+        "Docker"
+      ]
+    },
+    {
+      "title": "Document Data Extraction for Oil & Gas",
+      "slug": "oil-gas-document-data-extraction",
+      "shortDescription": "Python-based document data extraction for Oil & Gas companies using OpenCV and Tesseract OCR.",
+      "longDescription": "Spearheaded Python-based document data extraction projects for Oil & Gas companies using OpenCV and Tesseract OCR to pull data out of their documents.",
+      "projectType": "Project",
+      "domain": [
+        "Document AI",
+        "Computer Vision"
+      ],
+      "industry": [
+        "Oil & Gas"
+      ],
+      "status": "Completed",
+      "role": "Senior Software Engineer – ML Engineer",
+      "company": "Nest Digital Private Limited",
+      "problemStatement": "Data locked in Oil & Gas companies' documents had to be extracted by hand.",
+      "businessImpact": [
+        "Automated data extraction from Oil & Gas documents"
+      ],
+      "technologies": [
+        "Python",
+        "OCR"
+      ],
+      "libraries": [
+        "OpenCV",
+        "Tesseract"
+      ],
+      "tags": [
+        "OCR",
+        "Document Extraction",
+        "OpenCV",
+        "Tesseract",
+        "Computer Vision"
       ]
     },
     {
@@ -533,6 +706,74 @@
       ],
       "repoUrl": "https://github.com/pcakhilnadh/MyMoney",
       "liveUrl": "https://mytracker.akhilnadhpc.in/"
+    },
+    {
+      "title": "Interactive Portfolio with a 3D AI Avatar",
+      "slug": "akhilnadhpc-portfolio",
+      "shortDescription": "This site: a monochrome, installable portfolio where visitors chat with a 3D avatar of me, backed by a FastAPI LLM service with a relevance guard and model fallback.",
+      "longDescription": "Designed and built my portfolio as a full-stack, installable PWA with an interactive 3D avatar (three.js) that visitors can chat with. A FastAPI backend streams replies from DeepSeek with an automatic NVIDIA NIM fallback, and a two-layer relevance guard (regex rules, then a fast LLM judge) keeps the avatar on my work and blocks off-topic, secret-seeking and prompt-injection questions before they reach the chat model. Every model (chat, fallback, judge, embeddings, eval grader) is a swappable connector configured per role. The site also builds a resume PDF in the browser from the same JSON data and shows live visitor insights from the GA4 Data API. RAG over the portfolio data (pgvector on Supabase) and RAGAS evals are in progress.",
+      "projectType": "Personal",
+      "domain": [
+        "Generative AI",
+        "Full-Stack Development",
+        "3D Web"
+      ],
+      "status": "Deployed",
+      "startDate": "2026-10-01",
+      "role": "Solo developer",
+      "problemStatement": "A static portfolio says little about how I build AI systems. I wanted visitors to talk to me through an avatar, with answers grounded in my real work and safe against off-topic or malicious questions, while keeping it free to host.",
+      "architectureOverview": "One Vercel project with two services: a Vite + React 19 front end (lazy-loaded three.js avatar, PWA) and a FastAPI back end under /api/v1. Each question passes a relevance guard (regex rules, then a small NVIDIA NIM judge returning schema-constrained JSON); relevant ones stream from DeepSeek, falling back to an NVIDIA NIM model if DeepSeek fails before replying. Models are per-role connectors (any OpenAI-compatible API or Claude), configured in environment variables. Supabase Postgres stores data (pgvector for upcoming RAG), and GA4 supplies visitor insights.",
+      "workflowSteps": [
+        "Visitor says hi: the portrait gives way to the 3D avatar and the chat",
+        "The question passes the relevance guard: instant regex rules, then a fast LLM judge",
+        "Off-limits questions get an in-character reply without calling the chat model",
+        "Relevant ones stream from DeepSeek, or from the NVIDIA NIM fallback if DeepSeek is down",
+        "Replies appear word by word as if the avatar is speaking"
+      ],
+      "businessImpact": [
+        "Visitors can ask about my work instead of scrolling for it",
+        "The guard keeps the avatar on topic and stops prompt injection and secret-seeking questions",
+        "Runs on free hosting tiers, with model fallback for uptime"
+      ],
+      "technologies": [
+        "TypeScript",
+        "Python",
+        "PostgreSQL",
+        "PWA",
+        "WebGL"
+      ],
+      "frameworks": [
+        "React",
+        "FastAPI",
+        "Vite",
+        "three.js"
+      ],
+      "libraries": [
+        "React Three Fiber",
+        "SQLAlchemy",
+        "httpx",
+        "Pydantic",
+        "jsPDF",
+        "D3 (geo)",
+        "pytest"
+      ],
+      "cloudServices": [
+        "Vercel",
+        "Supabase",
+        "NVIDIA NIM",
+        "DeepSeek API",
+        "Google Analytics 4"
+      ],
+      "tags": [
+        "Generative AI",
+        "LLM Guardrails",
+        "3D Avatar",
+        "FastAPI",
+        "React",
+        "PWA"
+      ],
+      "repoUrl": "https://github.com/pcakhilnadh/akhilnadhpc_portfolio",
+      "liveUrl": "https://www.akhilnadhpc.in/"
     },
     {
       "title": "Wedding Invitation Website",
