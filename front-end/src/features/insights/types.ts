@@ -1,4 +1,4 @@
-/** What /api/insights returns. Totals only: never anything about one visitor. */
+/** What /api/v1/insights returns. Totals only: never anything about one visitor. */
 
 export interface CountryCount {
   /** ISO 3166-1 alpha-2 code */

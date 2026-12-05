@@ -1,4 +1,4 @@
-"""A small in-memory rate limiter for /api/chat.
+"""A small in-memory rate limiter for /api/v1/chat.
 
 It counts per server instance, so on Vercel (many short-lived instances) it is a speed
 bump, not a guarantee. The real cost guard is the spending limit set at the LLM provider.

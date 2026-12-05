@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { API_ROOT } from "../../config/api";
 import { Section } from "../../components/ui/Section";
 import { analytics } from "../../config/site";
 import { watchSection } from "../../lib/analytics";
@@ -58,10 +59,10 @@ function combine(d: Data) {
 }
 type Combined = ReturnType<typeof combine>;
 
-/** Fetches /api/insights; null when it isn't available (dev, not configured, error). */
+/** Fetches /api/v1/insights; null when it isn't available (dev, not configured, error). */
 async function loadInsights(): Promise<Data | null> {
   try {
-    const res = await fetch("/api/insights");
+    const res = await fetch(`${API_ROOT}/insights`);
     // Served by the FastAPI back-end; when it isn't running (or isn't configured) there's no JSON.
     if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) return null;
     return (await res.json()) as Data;

@@ -1,14 +1,26 @@
+import { API_ROOT } from "../../config/api";
+
 /**
- * Talks to the FastAPI back-end (back-end/app/routers/chat.py). The reply comes back as a
- * plain-text stream; each chunk is handed to `onText` as it arrives.
- *
- * Same origin in production (vercel.json routes /api to the back-end); in `npm run dev`
- * Vite proxies /api to http://localhost:8000.
+ * Talks to the FastAPI back-end (POST /api/v1/chat, back-end/app/routers/chat.py). The reply
+ * comes back as a plain-text stream; each chunk is handed to `onText` as it arrives.
  */
 
 export interface Turn {
   role: "user" | "assistant";
   content: string;
+}
+
+/** How the back-end handled a question (from the reply's headers), for the debug badge. */
+export interface ReplyMeta {
+  /** relevant | off_topic | secrets | injection | personal */
+  category: string | null;
+  /** rules | judge | fallback */
+  layer: string | null;
+  reason: string | null;
+  /** Which chat model answered; null when the guard answered instead. */
+  model: string | null;
+  /** True when the main chat model failed and the fallback model answered. */
+  fallback: boolean;
 }
 
 export class ChatError extends Error {
@@ -25,8 +37,9 @@ export async function streamChat(
   history: Turn[],
   onText: (chunk: string) => void,
   signal?: AbortSignal,
+  onMeta?: (meta: ReplyMeta) => void,
 ): Promise<void> {
-  const res = await fetch("/api/chat", {
+  const res = await fetch(`${API_ROOT}/chat`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ message, history }),
@@ -42,6 +55,14 @@ export async function streamChat(
     }
     throw new ChatError(res.ok ? 502 : res.status, error);
   }
+
+  onMeta?.({
+    category: res.headers.get("x-guard-category"),
+    layer: res.headers.get("x-guard-layer"),
+    reason: res.headers.get("x-guard-reason"),
+    model: res.headers.get("x-llm-model"),
+    fallback: res.headers.get("x-llm-fallback") === "1",
+  });
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   for (;;) {

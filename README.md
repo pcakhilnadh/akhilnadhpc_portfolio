@@ -10,23 +10,29 @@ Two parts in one repo, deployed together on Vercel (a `front-end/` + `back-end/`
 - three.js via `@react-three/fiber` (lazy-loaded; the page paints before 3D loads)
 - `vite-plugin-pwa` (Workbox) for offline + install
 - Plain CSS design tokens, no UI framework
-- **back-end/**: FastAPI (Python 3.13, managed with `uv`): the avatar chat (`/api/chat`, streamed
-  LLM replies) and visitor insights (`/api/insights`, GA4)
+- **back-end/**: FastAPI (Python 3.13, managed with `uv`): the avatar chat (`/api/v1/chat`, streamed
+  LLM replies) and visitor insights (`/api/v1/insights`, GA4); every route is versioned under `/api/v1`
 
 ## Structure
 
 ```
-vercel.json                 two services: /api/* and /health go to back-end/, everything else to front-end/
+vercel.json                 two services: /api/* goes to back-end/, everything else to front-end/
 back-end/
   index.py                  Vercel entrypoint (index:app)
   app/
-    main.py                 FastAPI app: routers + /health
+    main.py                 FastAPI app: mounts each API version at /api/<v>, plus /api/version
+    versions.py             API versions (v1 today) and the routers in each
     config.py               settings from env vars / back-end/.env (see .env.example)
-    llm.py                  LLM providers: offline (default), any OpenAI-compatible API, Anthropic
+    db.py                   Supabase Postgres connection; /api/v1/health checks it (chat log table: TODO)
+    llm.py                  model connectors per role (chat + fallback, guard, eval): OpenAI-compatible / Anthropic
+    embeddings.py           embeddings connector (EMBED role); RAG indexing plan (TODO)
     persona.py              the avatar's system prompt (RAG context plugs in here)
-    ratelimit.py            per-IP limits for /api/chat
-    routers/chat.py         POST /api/chat: question + recent turns in, reply streamed as text
-    routers/insights.py     GET /api/insights: GA4 totals (service account)
+    guard.py                relevance guard: rules, then a small LLM judge, before the chat model
+    ratelimit.py            per-IP limits for /api/v1/chat
+    routers/health.py       GET /api/v1/health: API up + database connected?
+    routers/chat.py         POST /api/v1/chat: question + recent turns in, reply streamed as text
+    routers/insights.py     GET /api/v1/insights: GA4 totals (service account)
+  scripts/check_connectors.py  pings every configured model + the database
   tests/                    uv run pytest
 front-end/                  (paths below are inside front-end/)
 src/
@@ -41,7 +47,7 @@ src/
       Chat.tsx              the conversation view shown after "Say hi": 3D avatar (left, or a corner
                             medallion on phones) + ChatPanel; the one place to build AI reply / STT / TTS
       ChatPanel.tsx         messages, suggested questions, text box, close (✕ / Esc)
-      api.ts                streams replies from POST /api/chat
+      api.ts                streams replies from POST /api/v1/chat
       SayHiButton.tsx       the intro's "Say hi to my avatar" button
     profile/
       PersonalInfo.tsx      right side: role / location tags, name, intro
@@ -68,7 +74,7 @@ design/avatar/              source art: .blend, source GLB, references (not ship
 ## Avatar flow
 
 1. The page shows the static portrait and a **Say hi to my avatar** button. Nothing 3D is downloaded.
-2. Click: the portrait and name give way to the **chat view**. Wide screens: the avatar on the left, the conversation on the right. Phones: the avatar sits in the bottom-left corner beside its newest line. The 3D chunk and model load meanwhile (hovering the button warms them); the avatar then nods and greets. Questions go to the back-end (`/api/chat`) and the reply streams in word by word. With no LLM configured the back-end answers with a fixed line.
+2. Click: the portrait and name give way to the **chat view**. Wide screens: the avatar on the left, the conversation on the right. Phones: the avatar sits in the bottom-left corner beside its newest line. The 3D chunk and model load meanwhile (hovering the button warms them); the avatar then nods and greets. Questions go to the back-end (`/api/v1/chat`) and the reply streams in word by word. With no LLM configured the back-end answers with a fixed line.
 3. **✕** (or Esc) unmounts the 3D stage and returns to the portrait, name and button.
 4. Devices without WebGL keep the portrait and are not offered the button.
 
@@ -91,13 +97,13 @@ Back-end (needs [uv](https://docs.astral.sh/uv/)):
 
 ```bash
 cd back-end
-cp .env.example .env               # optional: pick an LLM provider; works offline without it
+cp .env.example .env               # fill in keys; with CHAT_PROVIDER=offline it runs without any
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
 uv run pytest                      # tests
 ```
 
-API docs: http://localhost:8000/docs · health: http://localhost:8000/health
+API docs: http://localhost:8000/docs · health: http://localhost:8000/api/v1/health · version: http://localhost:8000/api/version
 
 Front-end (in a second terminal):
 
@@ -111,21 +117,64 @@ npm run preview
 npx pwa-assets-generator   # regenerate icons from public/logo.svg
 ```
 
-## LLM for the avatar
+## Models (all swappable in config)
 
-Set in `back-end/.env` locally, and in Vercel > Settings > Environment Variables for the live site:
+Every model is a connector for one role, configured with the same fields in `back-end/.env`
+(`<ROLE>_PROVIDER`, `_BASE_URL`, `_MODEL`, optional `_API_KEY`, `_MAX_TOKENS`, `_EXTRA_BODY`; see
+`back-end/.env.example`). Swapping a model is a config change; any OpenAI-compatible API works, and Claude via
+`<ROLE>_PROVIDER=anthropic`. Keys are shared: a role picks `DEEPSEEK_API_KEY` or `NVIDIA_API_KEY` from its base URL's host.
 
-| `LLM_PROVIDER` | Also set | Notes |
-|---|---|---|
-| `offline` (default) | nothing | fixed reply, no keys, no cost |
-| `openai` | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | any OpenAI-compatible API: Groq, OpenRouter, Together, DeepSeek, NVIDIA NIM, local Ollama (`http://localhost:11434/v1`) |
-| `anthropic` | `ANTHROPIC_API_KEY` (`LLM_MODEL` optional) | Claude via the official SDK |
+| Role | Model now | Where | Cost |
+|---|---|---|---|
+| `CHAT` | `deepseek-flash` (thinking off) | DeepSeek | pay per token |
+| `CHAT_FALLBACK` | `nvidia/nemotron-3.5-super-vl-120b-a12b` | NVIDIA NIM | free tier |
+| `GUARD` (relevance judge) | `nvidia/nemotron-3.5-bolt-e4b` | NVIDIA NIM | free tier |
+| `EMBED` | `nvidia/nemotron-3.5-embed-1b`, 1024 dims | NVIDIA NIM | free tier |
+| `EVAL` (RAGAS grader) | `nvidia/nemotron-3.5-super-vl-120b-a12b` | NVIDIA NIM | free tier |
 
-Set a monthly spending limit at the provider: the built-in per-IP limit counts per server instance only.
+If `CHAT` is down, times out or errors before its first word, the same request goes to `CHAT_FALLBACK`
+(replies carry `X-LLM-Model` and `X-LLM-Fallback`). Check every connector at once:
+
+```bash
+cd back-end
+uv run python -m scripts.check_connectors
+```
+
+Set a monthly spending limit at each paid provider: the built-in per-IP limit counts per server instance only.
+
+### Relevance guard
+
+Before a question reaches the chat model, `back-end/app/guard.py` decides whether the avatar should answer it.
+Only questions about my skills, projects, experience, education, where I'm based, contact, or this site get through:
+
+1. **Rules** (instant, free): regexes catch the obvious cases: asking for API keys or passwords (`secrets`),
+   trying to override the avatar's instructions or read its prompt (`injection`), private details like
+   home address or family (`personal`). Greetings always pass. The patterns are tuned for precision, so a
+   real question is never blocked by a rule; anything unclear goes to the judge.
+2. **LLM judge**: a small, fast model (the `GUARD` role) classifies the question into `relevant`, `off_topic`, `secrets`, `injection` or
+   `personal`, as schema-constrained JSON. It sees the last two turns, so "tell me more" still counts as relevant.
+
+Blocked questions get a short in-character reply and never reach the chat model, so they cost nothing
+beyond the judge call. If the judge is down the guard fails open, because the chat prompt still refuses off-topic
+requests. Every reply carries `X-Guard-Category`, `X-Guard-Layer` and `X-Guard-Reason` headers for debugging
+(shown under each reply in `npm run dev`, or with `?debug` in the URL). With `GUARD_PROVIDER=none` only the rules run.
+
+## TODO
+
+- **Supabase tables** (Alembic migrations, as in MyMoney): `chat_messages` (question, reply, guard verdict,
+  model, fallback, tokens, latency, hashed IP; sketch in `back-end/app/db.py`), `portfolio_chunks`
+  (pgvector `vector(1024)` + full-text column), `eval_runs`.
+- **Embeddings and indexing**: `back-end/scripts/index_portfolio.py` chunks `front-end/src/data/*.json`
+  (never `personal.json`), embeds with the `EMBED` role, upserts into `portfolio_chunks`; then hybrid retrieval
+  (pgvector + full-text, reciprocal rank fusion) feeding `persona.system_prompt(context=...)`. Plan in
+  `back-end/app/embeddings.py`.
+- **Chat log writes**: save each turn from `back-end/app/routers/chat.py` (marked TODO there) once the table exists.
+- **Evals**: guard (precision/recall), retrieval (hit@5, MRR), RAGAS (faithfulness, answer relevancy,
+  context precision/recall) graded by the `EVAL` role; results in `eval_runs` and this README.
 
 ## Deploy (Vercel)
 
 `vercel.json` builds `front-end/` and `back-end/` as two services in one project (Vercel "services", in beta);
-`/api/*` and `/health` go to FastAPI, everything else to the site. Keep the project's Root Directory at the
-repository root. Environment variables: `VITE_RESUME_PHONE` (front-end build), the LLM variables above, and
+`/api/*` goes to FastAPI, everything else to the site. Keep the project's Root Directory at the
+repository root. Environment variables: `VITE_RESUME_PHONE` (front-end build), `DATABASE_URL` (Supabase pooler string), the shared keys and model variables above, and
 the GA4 ones (`GA_PROPERTY_ID`, `GOOGLE_CLIENT_EMAIL`, `GOOGLE_PRIVATE_KEY`) for insights.

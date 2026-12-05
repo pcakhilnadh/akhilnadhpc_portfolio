@@ -1,0 +1,14 @@
+import pytest
+
+from app.config import settings
+from app.routers import health
+
+
+@pytest.fixture(autouse=True)
+def isolated_from_real_services(monkeypatch):
+    """Tests never touch the real database or models configured in back-end/.env.
+    Every role starts offline; tests switch on what they need."""
+    monkeypatch.setattr(health, "database_status", lambda: "not configured")
+    monkeypatch.setattr(settings, "chat_provider", "offline")
+    for role in ("chat_fallback", "guard", "embed", "eval"):
+        monkeypatch.setattr(settings, f"{role}_provider", "none")

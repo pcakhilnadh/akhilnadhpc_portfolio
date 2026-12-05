@@ -1,4 +1,4 @@
-"""GET /api/insights: site-wide totals read from the GA4 Data API.
+"""GET /api/v1/insights: site-wide totals read from the GA4 Data API.
 
 Signs in as a Google Cloud service account, so the key never reaches the browser. Needs:
   GA_PROPERTY_ID        numeric GA4 property id (Admin > Property details), not the G- id

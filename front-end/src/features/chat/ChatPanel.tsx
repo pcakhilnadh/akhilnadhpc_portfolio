@@ -4,12 +4,23 @@ import { site } from "../../config/site";
 import { avatar } from "../avatar/controller";
 import { useAvatarState } from "../avatar/useAvatarState";
 import { returnFocusToSayHi } from "./SayHiButton";
-import { ChatError, streamChat, type Turn } from "./api";
+import { ChatError, streamChat, type ReplyMeta, type Turn } from "./api";
 
 interface Message {
   id: number;
   from: "avatar" | "visitor";
   text: string;
+  meta?: ReplyMeta;
+}
+
+/** Show how each reply was decided (guard verdict + model) under the bubble: in `npm run dev`, or with ?debug in the URL. */
+const DEBUG = import.meta.env.DEV || new URLSearchParams(window.location.search).has("debug");
+
+function metaLabel(meta: ReplyMeta): string {
+  const verdict = meta.category === "relevant" ? "relevant" : `blocked: ${meta.category}`;
+  const reason = meta.reason ? ` (${meta.reason})` : "";
+  const model = meta.model ? ` → ${meta.fallback ? "fallback model" : "model"}: ${meta.model}` : " → guard reply";
+  return `guard: ${verdict} via ${meta.layer}${reason}${model}`;
 }
 
 const SUGGESTIONS = ["What projects have you built?", "Which ML tools do you use?", "Tell me about your experience"];
@@ -95,11 +106,12 @@ export function ChatPanel() {
     request.current = controller;
     const id = nextId.current++;
     let started = false;
+    let meta: ReplyMeta | undefined;
     const grow = (chunk: string) => {
       if (!started) {
         started = true;
         setWaiting(false);
-        setMessages((list) => [...list, { id, from: "avatar", text: chunk }]);
+        setMessages((list) => [...list, { id, from: "avatar", text: chunk, meta }]);
         avatar.play("Nod");
       } else {
         setMessages((list) => list.map((m) => (m.id === id ? { ...m, text: m.text + chunk } : m)));
@@ -107,7 +119,7 @@ export function ChatPanel() {
     };
 
     try {
-      await streamChat(question, history, grow, controller.signal);
+      await streamChat(question, history, grow, controller.signal, (m) => (meta = m));
       if (!started) grow("Hmm, I lost my words there. Ask me again?");
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -142,6 +154,11 @@ export function ChatPanel() {
           <li key={m.id} className={`msg msg--${m.from}`} data-current={m.id === speaking || undefined}>
             <span className="visually-hidden">{m.from === "avatar" ? `${site.firstName}'s avatar: ` : "You: "}</span>
             {m.from === "avatar" ? <Spoken text={m.text} onGrow={stickToBottom} /> : m.text}
+            {DEBUG && m.meta?.category && (
+              <small className="msg__meta" data-blocked={m.meta.category !== "relevant" || undefined} aria-hidden="true">
+                {metaLabel(m.meta)}
+              </small>
+            )}
           </li>
         ))}
         {waiting && (
