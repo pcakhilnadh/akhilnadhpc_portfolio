@@ -1,75 +1,73 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Avatar } from "../features/avatar/Avatar";
-import { AvatarChat } from "../features/avatar/chat/AvatarChat";
-import { FRAMING } from "../features/avatar/framing";
+import { FRAMING, headVars, type Layout } from "../features/avatar/framing";
+import { useAvatarState } from "../features/avatar/useAvatarState";
+import { Chat, type StageProps } from "../features/chat/Chat";
+import { SayHiButton } from "../features/chat/SayHiButton";
 import { PersonalInfo } from "../features/profile/PersonalInfo";
 import { useLayout } from "../hooks/useBreakpoint";
+import { useElementSize } from "../hooks/useElementSize";
 import { useCoarsePointer, useReducedMotion } from "../hooks/useMediaQuery";
 import "./home.css";
 
 /**
  * Home: the inner app, everything between the Navbar and the Footer.
+ * It shows one of two views in the same one-screen space:
  *
- * It only arranges the parts and measures the space they share:
- *   - <Avatar />       the 2D portrait / 3D avatar area  (left, or top on phones)
- *   - <AvatarChat />   the "Say hi" button and the avatar's message
- *   - <PersonalInfo /> name, role and bio                (right, or below on phones)
+ *   intro (resting)   <Intro />: the static portrait, the "Say hi" button and
+ *                     <PersonalInfo /> (name, role, bio).
+ *   chat (after "Say hi", i.e. avatar.open())
+ *                     <Chat />: the 3D avatar and the conversation panel.
  *
- * Each part owns its own behaviour and styles; swap or extend any of them
- * without touching the others.
+ * Closing the chat (✕ or Esc, avatar.close()) brings the intro back.
  */
 export function Home() {
   const homeRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const layout = useLayout();
-  const framing = FRAMING[layout];
   const reducedMotion = useReducedMotion();
   const coarse = useCoarsePointer();
-  const [stageBox, setStageBox] = useState({ w: 1280, h: 800 });
+  const { active } = useAvatarState();
   const [inView, setInView] = useState(true);
 
   useEffect(() => {
     const home = homeRef.current;
-    const stageEl = stageRef.current;
-    if (!home || !stageEl) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      setStageBox({ w: width, h: height });
-    });
+    if (!home) return;
     const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.02 });
-    ro.observe(stageEl);
     io.observe(home);
-    return () => {
-      ro.disconnect();
-      io.disconnect();
-    };
+    return () => io.disconnect();
   }, []);
 
-  // Where the avatar's head is, in px from the page's top-left (the stage starts
-  // there in every layout). Shared by Avatar2D and the chat message so they line
-  // up exactly with the 3D head.
-  const vars = {
-    "--hx": `${((framing.x + 1) / 2) * stageBox.w}px`,
-    "--hy": `${((1 - framing.y) / 2) * stageBox.h}px`,
-    "--hr": `${(framing.size * Math.min(stageBox.w, stageBox.h)) / 2}px`,
-  } as CSSProperties;
+  const stage: StageProps = { eventSource: homeRef, running: inView, reducedMotion, lowPower: coarse };
 
   return (
-    <section ref={homeRef} id="home" className="home" data-layout={layout} style={vars} aria-labelledby="profile-title">
-      <div ref={stageRef} className="home__stage">
-        <Avatar
-          eventSource={homeRef}
-          framing={framing}
-          running={inView}
-          reducedMotion={reducedMotion}
-          lowPower={coarse}
-        />
-        <AvatarChat />
+    <section
+      ref={homeRef}
+      id="home"
+      className="home"
+      data-layout={layout}
+      data-view={active ? "chat" : "intro"}
+      aria-labelledby={active ? "chat-title" : "profile-title"}
+    >
+      {active ? <Chat layout={layout} stage={stage} /> : <Intro layout={layout} stage={stage} />}
+    </section>
+  );
+}
+
+/** The resting view: portrait (left, or top on phones) and who this is (right, or below). */
+function Intro({ layout, stage }: { layout: Layout; stage: StageProps }) {
+  const [stageRef, box] = useElementSize<HTMLDivElement>();
+  const framing = FRAMING[layout];
+
+  return (
+    <>
+      <div ref={stageRef} className="home__stage" style={headVars(framing, box) as CSSProperties}>
+        <Avatar {...stage} framing={framing} />
+        <SayHiButton />
       </div>
 
       <div className="container home__info">
         <PersonalInfo />
       </div>
-    </section>
+    </>
   );
 }

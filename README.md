@@ -15,11 +15,16 @@ Monochrome NeoPOP portfolio with an interactive 3D avatar. Installable as a PWA.
 src/
   App.tsx                   app shell: Navbar + Home + Footer
   pages/
-    Home.tsx                the inner app: lays out avatar, chat and personal info (home.css)
+    Home.tsx                the inner app: intro view (portrait + personal info) or chat view (home.css)
   components/layout/
     Navbar.tsx              top bar (nav + hamburger appear once config/site.ts navLinks has entries)
     Footer.tsx              one thin line: name + repo link
   features/
+    chat/
+      Chat.tsx              the conversation view shown after "Say hi": 3D avatar (left, or a corner
+                            medallion on phones) + ChatPanel; the one place to build AI reply / STT / TTS
+      ChatPanel.tsx         messages, suggested questions, text box, close (✕ / Esc)
+      SayHiButton.tsx       the intro's "Say hi to my avatar" button
     profile/
       PersonalInfo.tsx      right side: role / location tags, name, intro
     avatar/
@@ -31,8 +36,6 @@ src/
       useAvatarState.ts     React hook for that state
       stageLoader.ts        lazy-loads the 3D chunk; preloads it on button hover
       framing.ts            per-layout placement (mobile/tablet/wide)
-      chat/AvatarChat.tsx   "Say hi" button, loading state, the avatar message + close;
-                            the one place to build STT / AI reply / TTS
       scene/                Head (GLB rig), RollNeck (turtleneck), Halo, Papers, Backdrop, monochrome shader
   config/site.ts            what the site shows, derived from data/profile.json (+ nav links)
   data/                     all site content as JSON (+ schemas, types, tiny loaders); see data/README.md
@@ -47,8 +50,8 @@ design/avatar/              source art: .blend, source GLB, references (not ship
 ## Avatar flow
 
 1. The page shows the static portrait and a **Say hi to my avatar** button. Nothing 3D is downloaded.
-2. Click: the 3D chunk and model load (hovering the button warms them), the portrait crossfades to the 3D avatar, which nods and shows one message.
-3. **✕** (or Esc) unmounts the 3D stage and returns to the portrait and button.
+2. Click: the portrait and name give way to the **chat view**. Wide screens: the avatar on the left, the conversation on the right. Phones: the avatar sits in a round medallion in the top-left corner and the conversation fills the screen. The 3D chunk and model load meanwhile (hovering the button warms them); the avatar then nods and greets. Replies are a placeholder until the RAG backend exists.
+3. **✕** (or Esc) unmounts the 3D stage and returns to the portrait, name and button.
 4. Devices without WebGL keep the portrait and are not offered the button.
 
 ## Avatar model

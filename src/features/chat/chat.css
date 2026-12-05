@@ -1,0 +1,347 @@
+/* ==========================================================
+   Chat: the conversation view that replaces the intro on "Say hi".
+
+   The 3D scene stays full-bleed behind everything; the conversation floats
+   over it with no panel of its own, so it reads as the avatar talking rather
+   than a new section. The avatar's lines are white speech bubbles whose tail
+   points back at the avatar; the visitor's are smoked glass.
+
+   There is no title bar: the conversation hangs off the avatar itself.
+   Wide (desktop, landscape): avatar on the left exactly where the intro had
+   it; the conversation starts right beside its head, the newest line level
+   with its face and the text box just below, older lines rising and fading.
+   Stacked (phones, portrait tablets): avatar sits in the bottom-left corner
+   just above the text box, its newest line right beside it, like a
+   messenger avatar.
+
+   Chat.tsx sets --hx / --hy / --hr (head centre and radius, px) and
+   --corner-head (avatar width on stacked layouts) on .chat.
+
+   Keep the wide media query in sync with layoutFor() in features/avatar/framing.ts.
+   ========================================================== */
+.chat {
+  position: absolute;
+  inset: 0;
+}
+.chat__scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  touch-action: pan-y;
+}
+/* Scrim: darkens the scene where the words are, never over the avatar's face */
+.chat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  /* light touch: the bubbles carry their own contrast, and the corner avatar must stay bright */
+  background: linear-gradient(to bottom, rgb(10 10 10 / 0) var(--header-h), rgb(10 10 10 / 0.35) 60%, rgb(10 10 10 / 0.2));
+  pointer-events: none;
+  animation: chat-fade 500ms ease both;
+}
+@keyframes chat-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Conversation layer ---------- */
+.chat-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: calc(var(--header-h) + env(safe-area-inset-top) + 8px) var(--gutter) calc(14px + var(--consent-space, 0px));
+  /* lets drags on empty space reach the 3D scene underneath */
+  pointer-events: none;
+}
+.chat-panel > * {
+  pointer-events: auto;
+}
+/* Stacked: the avatar's lines and the suggestions sit to the right of the corner avatar */
+.chat-panel__log,
+.chat-panel__suggest {
+  margin-left: calc(var(--corner-head) + 2px);
+}
+
+/* ✕ sits in the text box row, after Send */
+.chat-panel__close {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: rgb(10 10 10 / 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: var(--stroke) solid var(--c-4);
+  font: 400 28px/1 var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+.chat-panel__close:hover {
+  border-color: var(--c-7);
+}
+.chat-panel__close:focus-visible {
+  outline: 2px dashed var(--c-9);
+  outline-offset: 2px;
+}
+
+/* ---------- Messages ---------- */
+.chat-panel__log {
+  flex: 1 1 0;
+  min-height: 0;
+  margin-block: 0;
+  padding: 40px 6px 14px 14px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* older lines dissolve into the scene as they scroll up */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+}
+.chat-panel__log::-webkit-scrollbar {
+  display: none;
+}
+/* short conversations sit just above the text box, like speech, not at the top */
+.chat-panel__log > :first-child {
+  margin-top: auto;
+}
+
+.msg {
+  position: relative;
+  max-width: min(88%, 440px);
+  padding: 11px 15px;
+  font: 500 15px/1.5 var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+/* The avatar speaks: white bubble, tail pointing back toward the avatar */
+.msg--avatar {
+  align-self: flex-start;
+  background: var(--c-9);
+  color: var(--c-0);
+  box-shadow: 6px 6px 0 rgb(0 0 0 / 0.55);
+  transform-origin: 0 100%;
+  animation: msg-speak 320ms var(--ease-out) both;
+}
+/* Tail: bottom-left on stacked layouts (the avatar is below-left),
+   top-left on wide ones (the line is level with the avatar's face) */
+.msg--avatar::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -12px;
+  border-bottom: 14px solid var(--c-9);
+  border-left: 12px solid transparent;
+}
+@media (min-width: 1024px), (min-width: 640px) and (min-aspect-ratio: 6/5) {
+  .msg--avatar {
+    transform-origin: 0 0;
+  }
+  .msg--avatar::before {
+    top: 0;
+    bottom: auto;
+    border-top: 14px solid var(--c-9);
+    border-bottom: 0;
+  }
+}
+/* Earlier lines step back so the one being said now stands out */
+.msg--avatar:not([data-current], .msg--typing) {
+  opacity: 0.72;
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.4);
+  transition: opacity 400ms ease, box-shadow 400ms ease;
+}
+.msg--avatar:not([data-current], .msg--typing)::before {
+  display: none;
+}
+.msg__spoken:not([data-done])::after {
+  content: "▍";
+  margin-left: 2px;
+  opacity: 0.6;
+  animation: caret 0.8s steps(2) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes msg-speak {
+  from {
+    opacity: 0;
+    transform: translate(-10px, -6px) scale(0.92);
+  }
+}
+
+/* The visitor: smoked glass on the right */
+.msg--visitor {
+  align-self: flex-end;
+  background: rgb(18 18 18 / 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  border: var(--stroke) solid var(--c-4);
+  animation: msg-send 240ms var(--ease-out) both;
+}
+@keyframes msg-send {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Typing: three dots in a small speech bubble */
+.msg--typing {
+  display: flex;
+  gap: 5px;
+  padding: 14px 16px;
+}
+.msg--typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-5);
+  animation: typing 1s ease-in-out infinite;
+}
+.msg--typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.msg--typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* ---------- Suggested questions ---------- */
+.chat-panel__suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+  animation: chat-rise 420ms var(--ease-out) 160ms both;
+}
+.chat-chip {
+  padding: 8px 12px;
+  background: rgb(10 10 10 / 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: var(--stroke) solid var(--c-4);
+  color: var(--ink-soft);
+  font: 500 13px/1.2 var(--font-body);
+  text-align: left;
+}
+.chat-chip:hover {
+  border-color: var(--c-7);
+  color: var(--ink);
+}
+.chat-chip:focus-visible {
+  outline: 2px dashed var(--c-9);
+  outline-offset: 2px;
+}
+
+/* ---------- Text box ---------- */
+.chat-panel__form {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  animation: chat-rise 420ms var(--ease-out) 120ms both;
+}
+.chat-panel__input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  background: rgb(10 10 10 / 0.6);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  border: var(--stroke) solid var(--c-5);
+  border-radius: 0;
+  /* 16px keeps iOS from zooming in on focus */
+  font: 500 16px/1 var(--font-body);
+}
+.chat-panel__input::placeholder {
+  color: var(--ink-mute);
+}
+.chat-panel__input:focus {
+  outline: none;
+  border-color: var(--c-9);
+}
+.chat-panel__send {
+  min-height: 48px;
+}
+.chat-panel__send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@keyframes chat-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* ---------- Wide: the conversation hangs off the avatar's head ---------- */
+@media (min-width: 1024px), (min-width: 640px) and (min-aspect-ratio: 6/5) {
+  .chat {
+    --talk-x: calc(var(--hx) + var(--hr) * 0.95);
+  }
+  .chat::after {
+    /* clear over the avatar, gently darker where the words are */
+    background: linear-gradient(to right, rgb(10 10 10 / 0) calc(var(--hx) + var(--hr) * 0.6), rgb(10 10 10 / 0.55) calc(var(--talk-x) + 120px), rgb(10 10 10 / 0.7));
+  }
+  .chat-panel {
+    inset: 0 auto 0 var(--talk-x);
+    width: min(520px, calc(100% - var(--talk-x) - var(--gutter)));
+    max-width: none;
+    margin: 0;
+    /* the text box lands just under the avatar's chin, so the newest line sits level with its face */
+    bottom: clamp(16px, calc(100svh - var(--footer-h) - var(--hy) - var(--hr) * 1.15), 45svh);
+    padding: calc(var(--header-h) + 16px) 0 var(--consent-space, 0px);
+  }
+  .chat-panel__log,
+  .chat-panel__suggest {
+    margin-left: 0;
+  }
+}
+
+/* Landscape phones / short windows */
+@media (min-width: 640px) and (min-aspect-ratio: 6/5) and (max-height: 600px) {
+  .chat-panel {
+    padding-top: calc(var(--header-h) + 6px);
+    padding-bottom: calc(10px + var(--consent-space, 0px));
+  }
+  .chat-panel__suggest {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat::after,
+
+  .chat-panel__suggest,
+  .chat-panel__form,
+  .msg,
+  .msg--typing span,
+  .msg__spoken::after {
+    animation: none;
+  }
+}

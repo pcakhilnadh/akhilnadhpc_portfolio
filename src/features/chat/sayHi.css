@@ -1,0 +1,35 @@
+/* "Say hi" button: bottom-left of the intro stage, aligned with the page edge. */
+.chat-dock {
+  position: absolute;
+  /* clears the info block, which overlaps the stage by --home-overlap when stacked */
+  inset: auto 0 calc(var(--home-overlap, 0px) + clamp(12px, 2.4svh, 28px)) 0;
+  z-index: 3;
+  pointer-events: none;
+  /* lifted above the cookie strip while it's open (set by ConsentBanner) */
+  translate: 0 calc(-1 * var(--consent-space, 0px));
+  transition: translate 200ms var(--ease-out);
+}
+.chat-dock .chat-btn {
+  pointer-events: auto;
+  min-height: 48px;
+  animation: chat-in 420ms var(--ease-out) both;
+}
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.chat-btn__long {
+  display: none;
+}
+@media (min-width: 480px) {
+  .chat-btn__long {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-dock .chat-btn {
+    animation: none;
+  }
+}
