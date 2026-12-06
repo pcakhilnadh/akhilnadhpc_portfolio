@@ -106,31 +106,41 @@ def test_specific_questions_go_to_the_model(message):
 def test_projects_list_the_newest_with_a_link_and_a_follow_up(monkeypatch):
     monkeypatch.setattr(quick, "portfolio_facts", lambda: FACTS)
     a = quick.answer("What projects have you built?", settings)
-    assert a.reply.startswith("Here are my most recent projects: NORA, MyTracker and Wedding.")
-    assert "all 5 in the Projects section" in a.reply and a.reply.endswith("?")
-    assert "Old Thing" not in a.reply and "Undated" not in a.reply
+    assert a.reply.splitlines() == [
+        "Here are my most recent projects:",
+        "1. NORA (Oct 2026 – present)",
+        "2. MyTracker (Oct 2026 – present)",
+        "3. Wedding (Jan 2026 – Mar 2026)",
+        "You'll find all 5 in the Projects section. Which one would you like to dig into?",
+    ]
     assert (a.link_href, a.link_label) == ("#projects", "See all projects")
 
 
-def test_experience_starts_with_the_current_role(monkeypatch):
+def test_experience_lists_roles_newest_first(monkeypatch):
     monkeypatch.setattr(quick, "portfolio_facts", lambda: FACTS)
     a = quick.answer("Tell me about your experience", settings)
-    assert a.reply == (
-        "I'm currently a Gen AI Engineer at Recode Solutions, since Oct 2026. Before that, I was Lead Data "
-        "Scientist at Air India and Engineer at Old Co. That's 7+ years in all. Which role would you like to "
-        "hear more about?"
-    )
+    assert a.reply.splitlines() == [
+        "I have 7+ years of experience:",
+        "• Gen AI Engineer at Recode Solutions (Oct 2026 – present)",
+        "• Lead Data Scientist at Air India (Oct 2024 – Sep 2026)",
+        "• Engineer at Old Co (Dec 2019 – Oct 2024)",
+        "Which role would you like to hear more about?",
+    ]
     assert a.link_href == "#experience"
 
 
 def test_skills_and_models_come_from_the_skill_groups(monkeypatch):
     monkeypatch.setattr(quick, "portfolio_facts", lambda: FACTS)
     sk = quick.answer("What are your skills?", settings)
-    assert sk.reply.startswith("My core areas are Generative AI & LLMs (Azure OpenAI, OpenAI API, Claude), RAG & NLP")
+    lines = sk.reply.splitlines()
+    assert lines[:3] == ["My core areas:", "• Generative AI & LLMs: Azure OpenAI, OpenAI API, Claude", "• RAG & NLP: Retrieval-Augmented Generation, LangChain, LlamaIndex"]
+    assert len(lines) == 6 and lines[-1] == "Want me to go deeper on any of these?"
     assert "(5/5)" not in sk.reply and "Databases" not in sk.reply and sk.link_href == "#skills"
     ml = quick.answer("Which ML models have you used?", settings)
-    assert "For LLMs I've worked with Azure OpenAI, OpenAI API, Claude, Gemini and Qwen." in ml.reply
-    assert "Scikit-learn, PyTorch, TensorFlow, Transformers and SVM." in ml.reply
+    assert ml.reply.splitlines()[1:3] == [
+        "• LLMs: Azure OpenAI, OpenAI API, Claude, Gemini, Qwen",
+        "• Machine learning & deep learning: Scikit-learn, PyTorch, TensorFlow, Transformers, SVM",
+    ]
 
 
 def test_contact_and_location_come_from_the_profile(monkeypatch):

@@ -181,6 +181,23 @@
 }
 
 /* Guard verdict tag (dev / ?debug): "relevant" outlined, "irrelevant" solid */
+.msg__line {
+  display: block;
+}
+.msg__line:empty {
+  height: 0.5em;
+}
+.msg__item {
+  position: relative;
+  padding-left: 1.3em;
+  margin-top: 2px;
+}
+.msg__mark {
+  position: absolute;
+  left: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .msg__link {
   display: block;
   width: fit-content;

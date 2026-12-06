@@ -112,9 +112,20 @@ def _capabilities(s: Settings, facts) -> str:
     )
 
 
-def _listed(items: list[str]) -> str:
-    """["a", "b", "c"] -> "a, b and c"."""
-    return ", ".join(items[:-1]) + f" and {items[-1]}" if len(items) > 1 else items[0]
+# Replies with lists use one item per line: "1. " for ordered things (newest project first),
+# "• " otherwise. The chat renders each line separately, with a hanging indent for items.
+BULLET = "• "
+
+
+def _period(f: dict[str, str]) -> str:
+    """'Oct 2026 - Present' -> ' (Oct 2026 – present)', or '' when there are no dates."""
+    period = f.get("Period", "").replace(" - ", " – ").replace("Present", "present")
+    return f" ({period})" if period else ""
+
+
+def _lines(intro: str, items: list[str], outro: str, numbered: bool = False) -> str:
+    marks = [f"{i}. " for i in range(1, len(items) + 1)] if numbered else [BULLET] * len(items)
+    return "\n".join([intro, *(m + item for m, item in zip(marks, items)), outro])
 
 
 def _of(facts, kind: str) -> list[dict[str, str]]:
@@ -127,14 +138,15 @@ def _projects(s: Settings, facts) -> str | None:
     for f in projects:
         if (start := _started(f.get("Period"))) and f.get("Project"):
             # "NORA: Agentic AI Digital Worker for ..." -> "NORA"
-            dated.append((start, f["Project"].split(": ")[0].strip()))
+            dated.append((start, f"{f['Project'].split(': ')[0].strip()}{_period(f)}"))
     if not dated:
         return None
     dated.sort(key=lambda d: d[0], reverse=True)  # stable: same month keeps the data's order
-    names = [name for _, name in dated[:3]]
-    return (
-        f"Here are my most recent projects: {_listed(names)}. You'll find all {len(projects)} in the Projects "
-        "section. Which one would you like to dig into?"
+    return _lines(
+        "Here are my most recent projects:",
+        [name for _, name in dated[:3]],
+        f"You'll find all {len(projects)} in the Projects section. Which one would you like to dig into?",
+        numbered=True,
     )
 
 
@@ -143,17 +155,13 @@ def _experience(s: Settings, facts) -> str | None:
     if not jobs:
         return None
     jobs.sort(key=lambda j: j[0], reverse=True)
-    (since, now), earlier = jobs[0], [f for _, f in jobs[1:3]]
-    current = now.get("Period", "").endswith("Present")
-    opening = (
-        f"I'm currently a {now['Role']} at {now.get('Company')}, since {since:%b %Y}."
-        if current
-        else f"Most recently I was a {now['Role']} at {now.get('Company')}."
-    )
-    before = f" Before that, I was {_listed([f'{f['Role']} at {f.get('Company')}' for f in earlier])}." if earlier else ""
     profile = next(iter(_of(facts, "profile")), {})
-    total = f" That's {profile['Years of experience']} years in all." if profile.get("Years of experience") else ""
-    return f"{opening}{before}{total} Which role would you like to hear more about?"
+    years = profile.get("Years of experience")
+    return _lines(
+        f"I have {years} years of experience:" if years else "Where I've worked:",
+        [f"{f['Role']} at {f.get('Company')}{_period(f)}" for _, f in jobs[:3]],
+        "Which role would you like to hear more about?",
+    )
 
 
 def _skill_groups(facts) -> list[tuple[str, list[str]]]:
@@ -170,22 +178,25 @@ def _skills(s: Settings, facts) -> str | None:
     groups = _skill_groups(facts)[:4]
     if not groups:
         return None
-    areas = [f"{area} ({', '.join(names[:3])})" for area, names in groups]
-    return f"My core areas are {_listed(areas)}. Want me to go deeper on any of these?"
+    return _lines(
+        "My core areas:",
+        [f"{area}: {', '.join(names[:3])}" for area, names in groups],
+        "Want me to go deeper on any of these?",
+    )
 
 
 def _ml_models(s: Settings, facts) -> str | None:
     groups = _skill_groups(facts)
     llm = next((names for area, names in groups if "generative ai" in area.lower() or "llm" in area.lower()), None)
     ml = next((names for area, names in groups if "machine learning" in area.lower()), None)
-    parts = []
+    items = []
     if llm:
-        parts.append(f"For LLMs I've worked with {_listed(llm[:5])}.")
+        items.append(f"LLMs: {', '.join(llm[:5])}")
     if ml:
-        parts.append(f"For machine learning and deep learning I use {_listed(ml[:5])}.")
-    if not parts:
+        items.append(f"Machine learning & deep learning: {', '.join(ml[:5])}")
+    if not items:
         return None
-    return " ".join(parts) + " Curious how I used any of them in a project?"
+    return _lines("Models and frameworks I've worked with:", items, "Curious how I used any of them in a project?")
 
 
 def _contact(s: Settings, facts) -> str | None:

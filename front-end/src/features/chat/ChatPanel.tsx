@@ -242,16 +242,15 @@ const shortModel = (id: string) => id.split("/").pop() || id;
 function ReplyTags({ meta }: { meta: ReplyMeta }) {
   const blocked = meta.category !== "relevant";
   const quick = meta.reason?.startsWith("quick answer") ?? false;
+  // ⚡ quick answer, 🤖 the chat model, 🛡️ the guard (what caught the question).
   const source = quick
-    ? "quick answer"
+    ? "⚡ quick answer"
     : meta.model
-      ? `${shortModel(meta.model)}${meta.fallback ? " · fallback" : ""}`
-      : blocked
-        ? "guardrail"
-        : null;
+      ? `🤖 ${shortModel(meta.model)}${meta.fallback ? " · fallback" : ""}`
+      : null;
   // What caught the question: the judge model, Laya or the regex rules (quick answers say so above).
   const catcher = meta.guardModel ?? meta.layer;
-  const layer = !quick && catcher ? `guard · ${shortModel(catcher)}` : null;
+  const layer = !quick && catcher ? `🛡️ ${shortModel(catcher)}` : null;
   // Why a question was blocked; relevant replies need no explanation. "(laya unavailable)" only
   // means the Laya service isn't running (it isn't deployed on Vercel), so it's left out.
   const reason = blocked && meta.reason ? meta.reason.replace(/\s*\(laya unavailable\)\s*$/, "") || null : null;
@@ -319,8 +318,36 @@ function Spoken({ text, live, onGrow }: { text: string; live: boolean; onGrow: (
     <>
       <span className="visually-hidden">{text}</span>
       <span aria-hidden="true" className="msg__spoken" data-done={done || undefined}>
-        {words.slice(0, shown).join("")}
+        <Lines text={words.slice(0, shown).join("")} />
       </span>
+    </>
+  );
+}
+
+/** A list item line: "• ", "- " or "1. " at the start. */
+const ITEM = /^\s*(?:[•\-*]|\d+\.)\s+/;
+
+/**
+ * Replies are plain text; each line is shown on its own, and list lines ("• " / "1. ")
+ * get a hanging indent so wrapped items stay aligned. "- " and "* " are shown as "•".
+ */
+function Lines({ text }: { text: string }) {
+  return (
+    <>
+      {text
+        .split("\n")
+        .map((line) => line.trimEnd())
+        .filter((line, i, all) => line || (i > 0 && i < all.length - 1 && all[i - 1] !== ""))
+        .map((line, i) => {
+          const mark = line.match(ITEM)?.[0].trim();
+          if (!mark) return <span key={i} className="msg__line">{line}</span>;
+          return (
+            <span key={i} className="msg__line msg__item">
+              <span className="msg__mark">{/^\d/.test(mark) ? mark : "•"}</span>
+              {line.replace(ITEM, "")}
+            </span>
+          );
+        })}
     </>
   );
 }
