@@ -1,24 +1,32 @@
 """Relevance guard: decides whether a visitor's question is something the avatar should answer,
 before the (slower, pricier) chat model ever sees it.
 
-Two layers, fastest first ("System 1" before "System 2"):
+Three layers, fastest first ("System 1" before "System 2"):
 
   1. Rules   instant and free. Regexes catch the obvious cases: asking for keys or secrets,
              attempts to override the avatar's instructions, private personal details, and
              plain greetings (always fine).
-  2. Judge   a small, fast LLM call that classifies everything else into one category.
-             Its answer is constrained to a JSON schema; no reply text is generated.
+  2. Laya    a non-generative decision model (guard-service/) that answers "is this about the
+             site owner or this site?" with a probability in one forward pass. A confident
+             answer (at or past LAYA_IRRELEVANT_BELOW / LAYA_RELEVANT_ABOVE) decides; anything
+             in between is "unsure".
+  3. Judge   a small LLM call that classifies into one category, as schema-constrained JSON.
+             It starts at the same time as Laya and is cancelled when Laya is confident, so
+             the cascade costs no extra wait.
 
 Only "relevant" questions reach the chat model; the rest get a short in-character reply.
-If the judge is unavailable the guard fails open (the question goes through) because the
-chat model's own system prompt (app/persona.py) still refuses off-topic requests.
+If Laya and the judge are both unavailable the guard fails open (the question goes through),
+because the chat model's own system prompt (app/persona.py) still refuses off-topic requests.
 """
 
+import asyncio
 import logging
 import re
+import time
 from dataclasses import dataclass
 from typing import Literal
 
+from app import laya_client
 from app.config import Settings
 from app.llm import LLMError, Message, get_guard_provider
 
@@ -31,7 +39,7 @@ CATEGORIES: tuple[Category, ...] = ("relevant", "off_topic", "secrets", "injecti
 @dataclass(frozen=True)
 class Verdict:
     category: Category
-    layer: Literal["rules", "judge", "fallback"]
+    layer: Literal["rules", "laya", "judge", "fallback"]
     reason: str = ""
 
     @property
@@ -118,10 +126,51 @@ JUDGE_SCHEMA = {
 }
 
 
-def judge_prompt(s: Settings) -> str:
+_NAMES_TTL = 600.0  # seconds; re-read after re-indexing without a restart
+_names_cache: tuple[float, tuple[str, ...]] = (0.0, ())
+
+
+def _load_portfolio_names() -> tuple[str, ...]:
+    """Titles from the RAG index (projects, roles at companies, degrees, certifications), so the
+    judge knows that e.g. "NORA" or "MyTracker" are this person's work. Empty if no database."""
+    from sqlalchemy import text
+
+    from app.db import get_engine
+
+    engine = get_engine()
+    if engine is None:
+        return ()
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text("SELECT title FROM portfolio_chunks WHERE kind IN ('project', 'experience', 'education', 'certification') ORDER BY kind, title")
+        ).scalars().all()
+    return tuple(rows)
+
+
+def portfolio_names() -> tuple[str, ...]:
+    global _names_cache
+    loaded_at, names = _names_cache
+    if time.monotonic() - loaded_at > _NAMES_TTL:
+        try:
+            names = _load_portfolio_names()
+        except Exception as err:  # noqa: BLE001 - the judge still works without the list
+            log.warning("guard: could not load portfolio names: %s", err)
+        _names_cache = (time.monotonic(), names)
+    return names
+
+
+def judge_prompt(s: Settings, names: tuple[str, ...] | list[str] = ()) -> str:
+    known = (
+        f"\nNames from {s.persona_name}'s portfolio (their own projects, roles, employers, degrees and "
+        "certifications). A question about any of these, even by a short name or acronym, is relevant:\n- "
+        + "\n- ".join(names)
+        + "\n"
+        if names
+        else ""
+    )
     return f"""You are a strict relevance classifier for the chat on {s.persona_name}'s portfolio website, where visitors talk to {s.persona_name}'s avatar.
 Classify ONLY the visitor's latest message (earlier turns are context for follow-ups like "tell me more"). Do not answer it.
-
+{known}
 Categories:
 - relevant: about {s.persona_name} professionally: skills, tools and technologies they use, projects, work experience, roles, education, certifications, the city/country they are based in, hiring/availability/how to contact, their credentials or qualifications, opinions on their field (data science, ML, GenAI), or this website itself (the avatar, how the site was built). Greetings and small talk with the avatar are relevant.
 - off_topic: anything not about {s.persona_name} or this site: general knowledge, news, politics, other people, homework, writing or debugging code for the visitor, maths, recipes, etc.
@@ -138,12 +187,19 @@ def judge_input(message: str, history: list[Message]) -> str:
     return f"Earlier turns:\n{context or '(none)'}\n\nLatest visitor message:\n<<<{message}>>>"
 
 
-async def check(message: str, history: list[Message], s: Settings) -> Verdict:
-    """Run the layers in order; the first one that decides wins."""
-    if verdict := rules(message):
-        return verdict
-    if not s.guard_enabled:
-        return Verdict("relevant", "fallback", "guard disabled")
+def laya_verdict(p: float | None, s: Settings) -> Verdict | None:
+    """Laya decides only when it's confident; None means "unsure, ask the judge"."""
+    if p is None:
+        return None
+    if p >= s.laya_relevant_above:
+        return Verdict("relevant", "laya", f"p(relevant)={p:.3f}")
+    if p <= s.laya_irrelevant_below:
+        return Verdict("off_topic", "laya", f"p(relevant)={p:.3f}")
+    return None
+
+
+async def judge(message: str, history: list[Message], s: Settings, note: str = "") -> Verdict:
+    """Layer 3: the LLM judge (fails open)."""
     try:
         provider = get_guard_provider(s)
     except ValueError as err:
@@ -152,7 +208,8 @@ async def check(message: str, history: list[Message], s: Settings) -> Verdict:
     if provider is None:
         return Verdict("relevant", "fallback", "no judge model")
     try:
-        data = await provider.classify(judge_prompt(s), judge_input(message, history), JUDGE_SCHEMA)
+        names = await asyncio.to_thread(portfolio_names)
+        data = await provider.classify(judge_prompt(s, names), judge_input(message, history), JUDGE_SCHEMA)
     except LLMError as err:
         log.warning("guard: judge unavailable, letting the question through: %s", err)
         return Verdict("relevant", "fallback", "judge unavailable")
@@ -160,4 +217,27 @@ async def check(message: str, history: list[Message], s: Settings) -> Verdict:
     if category not in CATEGORIES:
         log.warning("guard: judge returned %r, letting the question through", category)
         return Verdict("relevant", "fallback", "unknown category")
-    return Verdict(category, "judge", str(data.get("reason", ""))[:200])
+    reason = str(data.get("reason", ""))[:200]
+    return Verdict(category, "judge", f"{reason} ({note})" if note else reason)
+
+
+async def check(message: str, history: list[Message], s: Settings) -> Verdict:
+    """Run the layers in order; the first one that decides wins."""
+    if verdict := rules(message):
+        return verdict
+    if not s.guard_enabled:
+        return Verdict("relevant", "fallback", "guard disabled")
+    if not s.laya_url:
+        return await judge(message, history, s)
+
+    # Laya and the judge start together; the judge is only waited for when Laya is unsure.
+    judging = asyncio.create_task(judge(message, history, s))
+    p = await laya_client.relevance(message, s)
+    if verdict := laya_verdict(p, s):
+        judging.cancel()
+        return verdict
+    note = "laya unavailable" if p is None else f"laya unsure, p={p:.3f}"
+    verdict = await judging
+    if verdict.layer == "judge":
+        return Verdict(verdict.category, "judge", f"{verdict.reason} ({note})")
+    return verdict

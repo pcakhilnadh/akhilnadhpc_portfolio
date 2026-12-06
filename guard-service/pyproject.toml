@@ -1,0 +1,20 @@
+[project]
+name = "portfolio-guard-service"
+version = "0.1.0"
+description = "Laya relevance classifier: the first, fast layer of the avatar chat's guardrail."
+requires-python = ">=3.12"
+dependencies = [
+    "laya",
+    "torch",
+    "fastapi",
+    "uvicorn",
+]
+
+# CPU-only PyTorch (no CUDA download); free hosting has no GPU anyway.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

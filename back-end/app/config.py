@@ -82,6 +82,15 @@ class Settings(BaseSettings):
     guard_max_tokens: int = 200
     guard_extra_body: dict = {}
 
+    # ---- GUARD layer 2: Laya (guard-service/), a fast relevance classifier ------------
+    # It runs before (and alongside) the LLM judge: a confident answer decides on the spot,
+    # anything in between goes to the judge. Empty LAYA_URL = skip Laya.
+    laya_url: str = ""
+    laya_api_key: str = ""
+    laya_irrelevant_below: float = 0.04  # P(relevant) at or under this -> irrelevant
+    laya_relevant_above: float = 0.5  # P(relevant) at or over this -> relevant
+    laya_timeout: float = 3.0  # seconds; slower than this counts as "unsure"
+
     # ---- EMBED: embeddings for RAG (app/embeddings.py) --------------------------------
     embed_provider: Literal["none", "openai"] = "none"
     embed_base_url: str = ""

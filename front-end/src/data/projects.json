@@ -750,8 +750,8 @@
     {
       "title": "Interactive Portfolio with a 3D AI Avatar",
       "slug": "akhilnadhpc-portfolio",
-      "shortDescription": "This site: a monochrome, installable portfolio where visitors chat with a 3D avatar of me, backed by a FastAPI LLM service with a relevance guard and model fallback.",
-      "longDescription": "Designed and built my portfolio as a full-stack, installable PWA with an interactive 3D avatar (three.js) that visitors can chat with. A FastAPI backend streams replies from DeepSeek with an automatic NVIDIA NIM fallback, and a two-layer relevance guard (regex rules, then a fast LLM judge) keeps the avatar on my work and blocks off-topic, secret-seeking and prompt-injection questions before they reach the chat model. Every model (chat, fallback, judge, embeddings, eval grader) is a swappable connector configured per role. The site also builds a resume PDF in the browser from the same JSON data and shows live visitor insights from the GA4 Data API. RAG over the portfolio data (pgvector on Supabase) and RAGAS evals are in progress.",
+      "shortDescription": "This site: a monochrome, installable portfolio where visitors chat with a 3D avatar of me, answering from my real work through RAG, behind a three-layer guardrail with Laya, a System 1 decision model.",
+      "longDescription": "Designed and built my portfolio as a full-stack, installable PWA with an interactive 3D avatar (three.js) that visitors can chat with. Every question passes a three-layer guardrail: instant regex rules, then Laya, a non-generative System 1 decision model that scores relevance in a single forward pass, then a fast LLM judge for anything Laya isn't confident about; Laya and the judge run in parallel, so the extra layer adds no wait. Relevant questions are answered from my own portfolio through hybrid RAG (pgvector and Postgres full-text on Supabase, merged with reciprocal rank fusion), streamed from DeepSeek with an automatic NVIDIA NIM fallback. Every model (chat, fallback, judge, embeddings, eval grader) is a swappable connector configured per role, and each turn is logged with its guard verdict, model, tokens, latency and retrieved sources, in user-ready tables for a coming login. The site also builds a resume PDF in the browser from the same JSON data and shows live visitor insights from the GA4 Data API.",
       "projectType": "Personal",
       "domain": [
         "Generative AI",
@@ -762,23 +762,26 @@
       "startDate": "2026-10-01",
       "role": "Solo developer",
       "problemStatement": "A static portfolio says little about how I build AI systems. I wanted visitors to talk to me through an avatar, with answers grounded in my real work and safe against off-topic or malicious questions, while keeping it free to host.",
-      "architectureOverview": "One Vercel project with two services: a Vite + React 19 front end (lazy-loaded three.js avatar, PWA) and a FastAPI back end under /api/v1. Each question passes a relevance guard (regex rules, then a small NVIDIA NIM judge returning schema-constrained JSON); relevant ones stream from DeepSeek, falling back to an NVIDIA NIM model if DeepSeek fails before replying. Models are per-role connectors (any OpenAI-compatible API or Claude), configured in environment variables. Supabase Postgres stores data (pgvector for upcoming RAG), and GA4 supplies visitor insights.",
+      "architectureOverview": "One Vercel project with two services: a Vite + React 19 front end (lazy-loaded three.js avatar, PWA) and a FastAPI back end under /api/v1, plus a separate guard service running Laya (ModernBERT-based, CPU). For each question the guard runs regex rules, then Laya's relevance probability, deciding only on confident scores and otherwise using an NVIDIA NIM judge that returns schema-constrained JSON. In parallel, retrieval embeds the question (NVIDIA NIM, 1024 dimensions) and ranks portfolio chunks by vector similarity and full-text match in Supabase Postgres, merging the two rankings with reciprocal rank fusion. The top chunks ground DeepSeek's streamed reply, with NVIDIA NIM as the fallback. Turns are saved to Postgres through SQLAlchemy and Alembic, with Row Level Security on every table.",
       "workflowSteps": [
         "Visitor says hi: the portrait gives way to the 3D avatar and the chat",
-        "The question passes the relevance guard: instant regex rules, then a fast LLM judge",
-        "Off-limits questions get an in-character reply without calling the chat model",
-        "Relevant ones stream from DeepSeek, or from the NVIDIA NIM fallback if DeepSeek is down",
-        "Replies appear word by word as if the avatar is speaking"
+        "Guard layer 1: instant regex rules catch secrets, prompt injection, personal questions and greetings",
+        "Guard layer 2: Laya, a System 1 decision model, scores relevance in one forward pass and decides when confident",
+        "Guard layer 3: an LLM judge classifies anything Laya is unsure about",
+        "Meanwhile, hybrid RAG retrieves the portfolio chunks that answer the question",
+        "DeepSeek (or the NVIDIA NIM fallback) streams a grounded answer, word by word, as if the avatar is speaking",
+        "The turn is saved with its guard verdict, model, tokens, latency and sources"
       ],
       "businessImpact": [
-        "Visitors can ask about my work instead of scrolling for it",
-        "The guard keeps the avatar on topic and stops prompt injection and secret-seeking questions",
+        "Visitors can ask about my work and get answers grounded in my real projects instead of scrolling for them",
+        "The layered guardrail keeps the avatar on topic and stops prompt injection and secret-seeking questions, rejecting obvious junk without an LLM call",
         "Runs on free hosting tiers, with model fallback for uptime"
       ],
       "technologies": [
         "TypeScript",
         "Python",
         "PostgreSQL",
+        "pgvector",
         "PWA",
         "WebGL"
       ],
@@ -790,7 +793,9 @@
       ],
       "libraries": [
         "React Three Fiber",
+        "Laya",
         "SQLAlchemy",
+        "Alembic",
         "httpx",
         "Pydantic",
         "jsPDF",
@@ -806,7 +811,9 @@
       ],
       "tags": [
         "Generative AI",
+        "RAG",
         "LLM Guardrails",
+        "System 1 Decision Model",
         "3D Avatar",
         "FastAPI",
         "React",

@@ -31,7 +31,8 @@ back-end/
     llm.py                  model connectors per role (chat + fallback, guard, eval): OpenAI-compatible / Anthropic
     embeddings.py           embeddings connector (EMBED role)
     persona.py              the avatar's system prompt (RAG context plugs in here)
-    guard.py                relevance guard: rules, then a small LLM judge, before the chat model
+    guard.py                relevance guard: rules → Laya → LLM judge, before the chat model
+    laya_client.py          calls the guard service (Laya) for a relevance probability
     ratelimit.py            per-IP limits for /api/v1/chat
     routers/health.py       GET /api/v1/health: API up + database connected?
     routers/chat.py         POST /api/v1/chat: question + recent turns in, reply streamed as text
@@ -40,6 +41,7 @@ back-end/
   scripts/check_connectors.py  pings every configured model + the database
   scripts/index_portfolio.py   embeds the site's data into portfolio_chunks
   tests/                    uv run pytest
+guard-service/              Laya relevance classifier (FastAPI, CPU PyTorch); see guard-service/README.md
 front-end/                  (paths below are inside front-end/)
 src/
   App.tsx                   app shell: Navbar + Home + Footer
@@ -159,13 +161,19 @@ Only questions about my skills, projects, experience, education, where I'm based
    trying to override the avatar's instructions or read its prompt (`injection`), private details like
    home address or family (`personal`). Greetings always pass. The patterns are tuned for precision, so a
    real question is never blocked by a rule; anything unclear goes to the judge.
-2. **LLM judge**: a small, fast model (the `GUARD` role) classifies the question into `relevant`, `off_topic`, `secrets`, `injection` or
+2. **Laya** (`guard-service/`, ~0.35 s on CPU): a non-generative decision model answers "is this about me or this
+   site?" with a probability. Confident answers decide (`LAYA_IRRELEVANT_BELOW` / `LAYA_RELEVANT_ABOVE`); unsure ones
+   go on. Zero-shot it reliably rejects obvious junk (news, general knowledge, coding requests) and leaves real
+   questions to the judge.
+3. **LLM judge**: a small, fast model (the `GUARD` role) classifies the question into `relevant`, `off_topic`, `secrets`, `injection` or
    `personal`, as schema-constrained JSON. It sees the last two turns, so "tell me more" still counts as relevant.
 
-Blocked questions get a short in-character reply and never reach the chat model, so they cost nothing
+Laya and the judge start together and the judge is cancelled when Laya is confident, so the extra layer adds no
+wait. Blocked questions get a short in-character reply and never reach the chat model, so they cost nothing
 beyond the judge call. If the judge is down the guard fails open, because the chat prompt still refuses off-topic
 requests. Every reply carries `X-Guard-Category`, `X-Guard-Layer` and `X-Guard-Reason` headers for debugging
-(shown under each reply in `npm run dev`, or with `?debug` in the URL). With `GUARD_PROVIDER=none` only the rules run.
+(the on-screen tag in `npm run dev`, or with `?debug`, shows only relevant / irrelevant). Without `LAYA_URL` Laya is
+skipped; with `GUARD_PROVIDER=none` the judge is skipped too.
 
 ## Data (Supabase)
 
@@ -188,7 +196,9 @@ editing `front-end/src/data`; only changed chunks are re-embedded.
 ## TODO
 
 - **Login**: fill `chat_sessions.user_id` / `chat_messages.user_id` from the signed-in user; show a user their history.
-- **Evals**: guard (precision/recall), retrieval (hit@5, MRR), RAGAS (faithfulness, answer relevancy,
+- **Laya**: fine-tune it on the guard eval set and recalibrate, so it can approve as well as reject; host the
+  guard service (Hugging Face Space) and set `LAYA_URL` on Vercel.
+- **Evals**: guard (precision/recall, per layer), retrieval (hit@5, MRR), RAGAS (faithfulness, answer relevancy,
   context precision/recall) graded by the `EVAL` role; results in `eval_runs` and this README.
 
 ## Deploy (Vercel)

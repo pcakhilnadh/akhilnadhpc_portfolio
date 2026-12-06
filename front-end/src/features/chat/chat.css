@@ -180,18 +180,21 @@
   }
 }
 
-/* Debug badge (dev / ?debug): how the guard decided and which model answered */
-.msg__meta {
-  display: block;
+/* Guard verdict tag (dev / ?debug): "relevant" outlined, "irrelevant" solid */
+.msg__tag {
+  display: inline-block;
   margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px dashed var(--c-6);
+  padding: 2px 7px;
+  border: 1px solid var(--c-5);
   color: var(--c-4);
-  font: 500 11px/1.35 var(--font-mono);
+  font: 600 10px/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
-.msg__meta[data-blocked] {
-  color: var(--c-0);
-  font-weight: 700;
+.msg__tag[data-blocked] {
+  background: var(--c-0);
+  border-color: var(--c-0);
+  color: var(--c-9);
 }
 
 /* The visitor: smoked glass on the right */

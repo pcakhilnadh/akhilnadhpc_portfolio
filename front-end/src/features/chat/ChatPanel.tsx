@@ -13,16 +13,9 @@ interface Message {
   meta?: ReplyMeta;
 }
 
-/** Show how each reply was decided (guard verdict + model) under the bubble: in `npm run dev`, or with ?debug in the URL. */
+/** Tag each reply with the guard's verdict (relevant / irrelevant): in `npm run dev`, or with ?debug in the URL.
+ * The full details (category, layer, reason, model, sources) stay in the response headers. */
 const DEBUG = import.meta.env.DEV || new URLSearchParams(window.location.search).has("debug");
-
-function metaLabel(meta: ReplyMeta): string {
-  const verdict = meta.category === "relevant" ? "relevant" : `blocked: ${meta.category}`;
-  const reason = meta.reason ? ` (${meta.reason})` : "";
-  const model = meta.model ? ` → ${meta.fallback ? "fallback model" : "model"}: ${meta.model}` : " → guard reply";
-  const context = meta.model ? ` · context: ${meta.sources.length ? meta.sources.join(", ") : "none"}` : "";
-  return `guard: ${verdict} via ${meta.layer}${reason}${model}${context}`;
-}
 
 const SUGGESTIONS = ["What projects have you built?", "Which ML tools do you use?", "Tell me about your experience"];
 
@@ -61,10 +54,12 @@ export function ChatPanel() {
     [],
   );
 
-  // Once the 3D avatar is on screen: nod and say hello.
+  // Once the 3D avatar is on screen: nod and say hello, unless the visitor has already started
+  // talking while it loaded (a late greeting would land after their answers).
+  const chatted = useRef(false);
   useEffect(() => {
     if (!ready) return;
-    avatar.say(site.avatarGreeting);
+    if (!chatted.current) avatar.say(site.avatarGreeting);
     avatar.play("Nod");
   }, [ready]);
 
@@ -100,6 +95,7 @@ export function ChatPanel() {
       .slice(-6)
       .map((m) => ({ role: m.from === "avatar" ? "assistant" : "user", content: m.text }));
 
+    chatted.current = true;
     add("visitor", question);
     setDraft("");
     setWaiting(true);
@@ -158,8 +154,8 @@ export function ChatPanel() {
             <span className="visually-hidden">{m.from === "avatar" ? `${site.firstName}'s avatar: ` : "You: "}</span>
             {m.from === "avatar" ? <Spoken text={m.text} onGrow={stickToBottom} /> : m.text}
             {DEBUG && m.meta?.category && (
-              <small className="msg__meta" data-blocked={m.meta.category !== "relevant" || undefined} aria-hidden="true">
-                {metaLabel(m.meta)}
+              <small className="msg__tag" data-blocked={m.meta.category !== "relevant" || undefined} aria-hidden="true">
+                {m.meta.category === "relevant" ? "relevant" : "irrelevant"}
               </small>
             )}
           </li>
