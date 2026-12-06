@@ -180,7 +180,7 @@
   }
 }
 
-/* Guard verdict tag (dev / ?debug): "relevant" outlined, "irrelevant" solid */
+/* Reply tags: "relevant" outlined, "irrelevant" solid */
 .msg__line {
   display: block;
 }

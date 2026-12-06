@@ -6,7 +6,7 @@
       "location": "Chennai",
       "role": "Gen AI Engineer",
       "start": "2026-10-01",
-      "context": "Service-based company, serving Integer Holdings",
+      "context": "Service-based company, serving a US medical device manufacturing OEM",
       "highlights": [
         "Contributed to NORA, an Agentic AI Digital Worker for a medical device manufacturing OEM, focusing on LLM cost-performance optimization and workflow engineering for clinical experiment document data extraction and Good Documentation Practice (GDP) compliance validation. Optimized model selection, prompt engineering, context utilization, and LLM call orchestration to reduce LLM inference costs by 30% while maintaining output accuracy."
       ]

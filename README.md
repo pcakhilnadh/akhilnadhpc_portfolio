@@ -183,7 +183,7 @@ Laya and the judge start together and the judge is cancelled when Laya is confid
 wait. Blocked questions get a short in-character reply and never reach the chat model, so they cost nothing
 beyond the judge call. If the judge is down the guard fails open, because the chat prompt still refuses off-topic
 requests. Every reply carries `X-Guard-Category`, `X-Guard-Layer` and `X-Guard-Reason` headers for debugging
-(the on-screen tag in `npm run dev`, or with `?debug`, shows only relevant / irrelevant). Without `LAYA_URL` Laya is
+(each reply shows small tags: relevant / irrelevant, what answered it and what caught it). Without `LAYA_URL` Laya is
 skipped; with `GUARD_PROVIDER=none` the judge is skipped too.
 
 ## Data (Supabase)

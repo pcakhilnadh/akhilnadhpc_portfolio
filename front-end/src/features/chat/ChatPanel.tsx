@@ -13,10 +13,6 @@ interface Message {
   meta?: ReplyMeta;
 }
 
-/** Tag each reply with the guard's verdict (relevant / irrelevant): in `npm run dev`, or with ?debug in the URL.
- * The full details (category, layer, reason, model, sources) stay in the response headers. */
-const DEBUG = import.meta.env.DEV || new URLSearchParams(window.location.search).has("debug");
-
 /** Starter questions; two are offered at random. The back-end answers each of them straight away
  * (back-end/app/quick.py), so the model is only needed once the visitor digs deeper. */
 const SUGGESTIONS = [
@@ -181,7 +177,7 @@ export function ChatPanel() {
                 {m.meta.link.label} <span aria-hidden="true">↓</span>
               </a>
             )}
-            {DEBUG && m.meta?.category && <ReplyTags meta={m.meta} />}
+            {m.meta?.category && <ReplyTags meta={m.meta} />}
           </li>
         ))}
         {waiting && (
@@ -235,7 +231,7 @@ export function ChatPanel() {
 const shortModel = (id: string) => id.split("/").pop() || id;
 
 /**
- * How a reply was produced, under a hairline (dev / ?debug only): relevant or not, what
+ * How a reply was produced, under a hairline: relevant or not, what
  * answered it (a quick rule-based answer, the chat model, or the guardrail), which guard
  * layer decided, and for blocked questions, why.
  */

@@ -5,7 +5,7 @@
       "title": "NORA: Agentic AI Digital Worker for Medical Device Manufacturing",
       "slug": "nora-agentic-ai-digital-worker",
       "shortDescription": "An agentic AI digital worker for a US medical device manufacturing OEM that extracts information from clinical experiment documents, checks them for Good Documentation Practice (GDP) compliance, and generates AI-driven validation checklists.",
-      "longDescription": "Contributing to NORA, an Agentic AI Digital Worker developed for Integer Holdings, a US medical device manufacturing OEM. NORA automates the extraction of information from clinical experiment documents, validates them for Good Documentation Practice (GDP) compliance, and uses different versions of clinical documents to generate comprehensive, AI-driven checklists that guide teams in validating their experiments. Also worked on the R&D into LLM cost-performance optimization for NORA (see LLM Cost-Performance Optimization R&D).",
+      "longDescription": "Contributing to NORA, an Agentic AI Digital Worker developed for a US medical device manufacturing OEM. NORA automates the extraction of information from clinical experiment documents, validates them for Good Documentation Practice (GDP) compliance, and uses different versions of clinical documents to generate comprehensive, AI-driven checklists that guide teams in validating their experiments. Also worked on the R&D into LLM cost-performance optimization for NORA (see LLM Cost-Performance Optimization R&D).",
       "projectType": "Project",
       "domain": [
         "Agentic AI",
