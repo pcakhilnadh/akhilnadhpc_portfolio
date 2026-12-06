@@ -10,6 +10,10 @@
  *  2. COMMANDS (what the avatar should do): `play`, `say`, `hush`. The scene
  *     and the chat UI subscribe; speech-to-text, TTS and lip-sync plug in
  *     later by calling these, without touching the scene graph.
+ *
+ *  3. ACTIVITY (what the avatar is doing right now): `thinking` while a reply
+ *     is on its way, `talking` while a reply is being "spoken". The scene reads
+ *     it every frame with `avatar.activity()` to pose the head and move the mouth.
  */
 
 /** Clips baked into the current GLB (see design/avatar). */
@@ -46,6 +50,12 @@ function emit(event: AvatarEvent) {
   });
 }
 
+/* ---------------------------------------------------------------- activity */
+
+let thinking = false;
+/** Everyone currently speaking (one reply at a time in practice; a set keeps overlaps honest). */
+const talkers = new Set<symbol>();
+
 /* ------------------------------------------------------------------- state */
 
 let state: AvatarState = { supported: true, active: false, ready: false };
@@ -68,8 +78,21 @@ export const avatar = {
     emit({ type: "say", text });
   },
   hush() {
+    thinking = false;
+    talkers.clear();
     emit({ type: "hush" });
   },
+  /** A reply is on its way (the visitor is waiting): the avatar looks thoughtful. */
+  setThinking(value: boolean) {
+    thinking = value;
+  },
+  /** `who` starts or stops speaking (one token per spoken message). */
+  setTalking(who: symbol, value: boolean) {
+    if (value) talkers.add(who);
+    else talkers.delete(who);
+  },
+  /** Read every frame by the scene. */
+  activity: () => ({ thinking, talking: talkers.size > 0 }),
   subscribe(listener: Listener) {
     listeners.add(listener);
     return () => {
@@ -85,7 +108,7 @@ export const avatar = {
   /** Back to the static portrait; the 3D stage is unmounted and its GPU memory freed. */
   close() {
     setState({ active: false, ready: false });
-    emit({ type: "hush" });
+    avatar.hush();
   },
   /** The 3D stage reports it is loaded (called by the avatar layer). */
   setReady(value: boolean) {
@@ -98,7 +121,7 @@ export const avatar = {
   /** The 3D stage crashed: fall back to the static portrait for good. */
   fail() {
     setState({ supported: false, active: false, ready: false });
-    emit({ type: "hush" });
+    avatar.hush();
   },
 
   getState: () => state,

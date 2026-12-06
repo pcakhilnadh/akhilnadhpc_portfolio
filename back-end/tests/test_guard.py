@@ -229,3 +229,15 @@ def test_laya_client_parses_and_tolerates_failures(monkeypatch):
     assert run(laya_client.relevance("hi", settings)) is None  # error status -> unsure
     assert run(laya_client.relevance("hi", settings)) is None  # out-of-range value -> unsure
     assert seen[0] == ("http://laya.test/v1/relevance", "Bearer k")
+
+
+def test_judge_verdict_names_the_judge_model(monkeypatch):
+    class FakeJudge:
+        model = "nvidia/some-judge"
+
+        async def classify(self, *args, **kwargs):
+            return {"category": "off_topic", "reason": "general knowledge"}
+
+    monkeypatch.setattr(guard, "get_guard_provider", lambda s: FakeJudge())
+    verdict = asyncio.run(guard.judge("capital of france?", [], settings))
+    assert (verdict.layer, verdict.model) == ("judge", "nvidia/some-judge")

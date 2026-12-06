@@ -17,6 +17,8 @@ export const stage = {
   view: new Vector2(1, 1),
   /** 0..1 energy burst (clicks, flings) that pulses the backdrop. */
   excite: 0,
+  /** 0..1 while the avatar is thinking (a reply is on its way): the halo breathes faster. */
+  thinking: 0,
   reducedMotion: false,
 };
 

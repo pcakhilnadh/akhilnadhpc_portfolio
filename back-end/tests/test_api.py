@@ -62,13 +62,13 @@ def test_chat_returns_502_when_the_model_fails_before_replying(client, monkeypat
             yield ""  # makes this an async generator
 
     monkeypatch.setattr(chat_module, "get_chat_provider", lambda s: Broken())
-    assert client.post("/api/v1/chat", json={"message": "hi"}).status_code == 502
+    assert client.post("/api/v1/chat", json={"message": "Tell me about NORA"}).status_code == 502
 
 
 def test_chat_returns_503_when_the_provider_is_misconfigured(client, monkeypatch):
     monkeypatch.setattr(settings, "chat_provider", "openai")
     monkeypatch.setattr(settings, "chat_base_url", "")
-    assert client.post("/api/v1/chat", json={"message": "hi"}).status_code == 503
+    assert client.post("/api/v1/chat", json={"message": "Tell me about NORA"}).status_code == 503
 
 
 def test_openai_compatible_provider_parses_the_sse_stream(monkeypatch):

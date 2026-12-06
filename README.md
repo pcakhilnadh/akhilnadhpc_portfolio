@@ -33,6 +33,7 @@ back-end/
     persona.py              the avatar's system prompt (RAG context plugs in here)
     guard.py                relevance guard: rules → Laya → LLM judge, before the chat model
     laya_client.py          calls the guard service (Laya) for a relevance probability
+    quick.py                rule-based replies to obvious questions (hi, projects, skills, contact), no LLM
     ratelimit.py            per-IP limits for /api/v1/chat
     routers/health.py       GET /api/v1/health: API up + database connected?
     routers/chat.py         POST /api/v1/chat: question + recent turns in, reply streamed as text
@@ -151,6 +152,16 @@ uv run python -m scripts.check_connectors
 ```
 
 Set a monthly spending limit at each paid provider: the built-in per-IP limit counts per server instance only.
+
+### Quick answers
+
+Even before the guard, `back-end/app/quick.py` answers the obvious questions with rules and no model call:
+greetings, "how are you", thanks, goodbyes, "what can you do", projects ("what projects have you built?",
+"recent projects"), experience, skills, ML models, contact and location. Data answers link to their section of
+the page and end with a question inviting the visitor to dig deeper, which is where the model takes over. The
+chat's two starter cards (picked at random) are all quick-answerable. Patterns match the whole (short) message,
+so anything more specific still goes to the model; facts come from the same `portfolio_chunks` as RAG, so they
+follow the site data after re-indexing.
 
 ### Relevance guard
 

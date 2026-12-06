@@ -15,12 +15,21 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { avatar, type AvatarClip } from "../controller";
 import { MODEL_URL } from "../model";
 import { RollNeck } from "./RollNeck";
+import { addMouth } from "./mouth";
 import { monochromize } from "./monochrome";
 import { clamp, damp, fromControl, stage } from "./stageState";
 
 const configureLoader = (loader: GLTFLoader) => {
   loader.setMeshoptDecoder(MeshoptDecoder);
 };
+
+/** Where the eyes wander while thinking (look x, y; up is positive): up and to either side. */
+const THINK_SPOTS: [number, number][] = [
+  [-0.55, 0.6],
+  [0.45, 0.55],
+  [-0.2, 0.75],
+  [0.15, 0.4],
+];
 
 interface DragState {
   id: number;
@@ -40,11 +49,15 @@ export function Head({ onReady }: { onReady?: () => void }) {
   // One-time model prep: monochrome materials, centring, node lookup, mixer.
   const rig = useMemo(() => {
     const scene = gltf.scene;
+    let mouth = { value: 0 };
     scene.traverse((o) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh) return;
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      mats.forEach((m) => monochromize(m, { halftone: !m.name.startsWith("Eye") }));
+      mats.forEach((m) => {
+        monochromize(m, { halftone: !m.name.startsWith("Eye") });
+        if (m.name === "Face") mouth = addMouth(m);
+      });
     });
 
     const box = new Box3().setFromObject(scene);
@@ -68,7 +81,7 @@ export function Head({ onReady }: { onReady?: () => void }) {
       action.clampWhenFinished = false;
       actions.set(clip.name as AvatarClip, action);
     }
-    return { scene, center, maxDim, pivot, eyes, mixer, actions };
+    return { scene, center, maxDim, pivot, eyes, mixer, actions, mouth };
   }, [gltf]);
 
   const motion = useRef({
@@ -82,6 +95,25 @@ export function Head({ onReady }: { onReady?: () => void }) {
     nextIdle: 0,
     lastTap: 0,
     drag: null as DragState | null,
+    // Speech: one syllable at a time, each a quick open-and-close of the jaw.
+    mouth: 0,
+    syllable: 0,
+    syllableLength: 0.12,
+    syllableOpen: 0,
+    // 0..1, eases in while a reply is on its way.
+    think: 0,
+    thinkSpot: 0,
+    // Thinking hard: short "hmm, no..." head shakes every couple of seconds.
+    shakeStart: -10,
+    nextShake: 0,
+    baseYaw: 0,
+    thinkX: 0,
+    thinkY: 0,
+    nextThinkSpot: 0,
+    // Free gaze: small glances around "straight at you", held for a moment each.
+    glanceX: 0,
+    glanceY: 0,
+    nextGlanceAt: 0,
   });
 
   const play = (clip: AvatarClip) => {
@@ -178,24 +210,83 @@ export function Head({ onReady }: { onReady?: () => void }) {
       -rig.center.z * s,
     );
 
-    // Where to look: the pointer, or a lazy wander when idle.
-    const idle = now - stage.lastMove > 5000;
-    let lookX = stage.pointer.x - stage.headNdc.x;
-    let lookY = stage.pointer.y - stage.headNdc.y;
-    if (idle || stage.reducedMotion) {
-      lookX = Math.sin(time * 0.35) * 0.35;
-      lookY = Math.sin(time * 0.23) * 0.15;
+    const { thinking, talking } = avatar.activity();
+
+    // Where to look. By default straight at the visitor (the camera), with small natural
+    // glances around it, never off towards the chat. The pointer is followed only while it is
+    // over the head itself. Speaking holds the gaze steadier still.
+    const calm = stage.reducedMotion;
+    if (now > m.nextGlanceAt) {
+      const spread = talking ? 0.05 : 0.16;
+      m.glanceX = calm ? 0 : (Math.random() * 2 - 1) * spread;
+      m.glanceY = calm ? 0 : (Math.random() * 2 - 1) * spread * 0.5;
+      m.nextGlanceAt = now + (talking ? 1400 : 1800) + Math.random() * 2600;
     }
+    let lookX = m.glanceX + (calm ? 0 : Math.sin(time * 0.31) * 0.04);
+    let lookY = m.glanceY + (calm ? 0 : Math.sin(time * 0.23) * 0.03);
+    if (m.hovered && !talking && !thinking && now - stage.lastMove < 3000) {
+      lookX = stage.pointer.x - stage.headNdc.x;
+      lookY = stage.pointer.y - stage.headNdc.y;
+    }
+    const idle = now - stage.lastMove > 5000;
+
+    // Thinking: the eyes go up and aside, hopping between spots as if searching memory (with a
+    // blink at each hop), the head tilts towards where it looks and the chin lifts a little.
+    m.think = damp(m.think, thinking ? 1 : 0, thinking ? 5 : 2.5, dt);
+    if (thinking && now > m.nextThinkSpot) {
+      let next = Math.floor(Math.random() * THINK_SPOTS.length);
+      if (next === m.thinkSpot) next = (next + 1) % THINK_SPOTS.length;
+      m.thinkSpot = next;
+      if (Math.random() < 0.6) play("Blink");
+      m.nextThinkSpot = now + 700 + Math.random() * 900;
+    }
+    if (!thinking) m.nextThinkSpot = 0;
+    const spot = THINK_SPOTS[m.thinkSpot];
+    m.thinkX = damp(m.thinkX, spot[0], 9, dt);
+    m.thinkY = damp(m.thinkY, spot[1], 9, dt);
+    lookX += (m.thinkX - lookX) * m.think;
+    lookY += (m.thinkY - lookY) * m.think;
+
+    // Talking: syllables of random length and loudness, with the odd short pause.
+    if (talking && !stage.reducedMotion) {
+      m.syllable += dt;
+      if (m.syllable >= m.syllableLength) {
+        m.syllable = 0;
+        m.syllableLength = 0.09 + Math.random() * 0.1;
+        m.syllableOpen = Math.random() < 0.12 ? 0.05 : 0.35 + Math.random() * 0.65;
+      }
+    } else {
+      m.syllable = 0;
+      m.syllableOpen = 0;
+    }
+    const mouthTarget = m.syllableOpen * Math.sin((Math.PI * m.syllable) / m.syllableLength);
+    m.mouth = damp(m.mouth, mouthTarget, 28, dt);
+    rig.mouth.value = m.mouth;
 
     if (!m.drag) {
       m.dragYaw = damp(m.dragYaw, 0, 2.5, dt);
       m.dragPitch = damp(m.dragPitch, 0, 2.5, dt);
     }
-    const yaw = clamp(lookX * 0.55, -0.6, 0.6) + m.dragYaw;
-    const pitch = clamp(-lookY * 0.4, -0.3, 0.3) + m.dragPitch;
-    t.rotation.y = damp(t.rotation.y, yaw, m.drag ? 14 : 4, dt);
+    // While thinking the eyes lead and the head only partly follows, lagging behind them.
+    const follow = 1 - 0.5 * m.think;
+    const yaw = clamp(lookX * 0.55 * follow, -0.6, 0.6) + m.dragYaw;
+    // A small nod with each syllable keeps speech from looking like a puppet's jaw; a slow
+    // "hmm" bob while thinking.
+    const hmm = calm ? 0 : Math.sin(time * 1.7) * 0.025 * m.think;
+    const pitch = clamp(-lookY * 0.4 * follow, -0.3, 0.3) + m.dragPitch + m.mouth * 0.035 + hmm;
+    m.baseYaw = damp(m.baseYaw, yaw, m.drag ? 14 : 3 + 1.5 * (1 - m.think), dt);
+    if (thinking && !calm && now > m.nextShake) {
+      m.shakeStart = time;
+      m.nextShake = now + 1500 + Math.random() * 1300;
+    }
+    if (!thinking) m.nextShake = now + 350; // first shake soon after thinking starts
+    // A burst of ~2 side-to-side swings, easing in and out, on top of the slow gaze.
+    const sp = (time - m.shakeStart) / 0.8;
+    const shake = sp >= 0 && sp <= 1 ? Math.sin(sp * Math.PI * 2 * 2.2) * Math.sin(sp * Math.PI) * 0.11 * m.think : 0;
+    t.rotation.y = m.baseYaw + shake;
     t.rotation.x = damp(t.rotation.x, pitch, m.drag ? 14 : 4, dt);
-    t.rotation.z = damp(t.rotation.z, -yaw * 0.08, 4, dt);
+    // Tilt towards the side the eyes are searching.
+    t.rotation.z = damp(t.rotation.z, -yaw * 0.08 - m.thinkX * 0.16 * m.think, 3, dt);
 
     // Breathing: a gentle rise that carries the head with it.
     const breath = stage.reducedMotion ? 0 : Math.sin(time * 1.1);
@@ -214,7 +305,7 @@ export function Head({ onReady }: { onReady?: () => void }) {
       play("Blink");
       m.nextBlink = 2.2 + Math.random() * 4;
     }
-    if (idle && !stage.reducedMotion && now > m.nextIdle) {
+    if (idle && !thinking && !talking && !stage.reducedMotion && now > m.nextIdle) {
       play("LookAround");
       m.nextIdle = now + 9000 + Math.random() * 6000;
     }
@@ -229,6 +320,7 @@ export function Head({ onReady }: { onReady?: () => void }) {
     }
 
     stage.excite = damp(stage.excite, 0, 1.6, dt);
+    stage.thinking = m.think;
   });
 
   return (

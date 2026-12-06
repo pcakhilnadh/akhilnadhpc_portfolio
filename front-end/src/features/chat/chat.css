@@ -181,20 +181,52 @@
 }
 
 /* Guard verdict tag (dev / ?debug): "relevant" outlined, "irrelevant" solid */
-.msg__tag {
-  display: inline-block;
+.msg__link {
+  display: block;
+  width: fit-content;
   margin-top: 8px;
-  padding: 2px 7px;
-  border: 1px solid var(--c-5);
-  color: var(--c-4);
-  font: 600 10px/1.4 var(--font-mono);
+  color: inherit;
+  font: 600 11px/1.4 var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.msg__tag[data-blocked] {
-  background: var(--c-0);
+.msg__link:hover,
+.msg__link:focus-visible {
+  text-decoration-thickness: 2px;
+}
+.msg__link + .msg__meta {
+  display: block;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.msg__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.msg__tag {
+  padding: 1px 5px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  font: 600 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+/* "Irrelevant": filled, so a blocked question stands out at a glance. */
+.msg__tag[data-strong] {
   border-color: var(--c-0);
+  background: var(--c-0);
   color: var(--c-9);
+  opacity: 0.85;
+}
+.msg__reason {
+  display: block;
+  margin-top: 4px;
+  font: 500 10px/1.4 var(--font-mono);
+  opacity: 0.55;
 }
 
 /* The visitor: smoked glass on the right */
@@ -301,12 +333,7 @@
   outline: none;
   border-color: var(--c-9);
 }
-.chat-panel__note {
-  margin: 8px 0 0;
-  color: var(--ink-mute);
-  font: 500 11px/1.4 var(--font-body);
-  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
-}
+
 .chat-panel__send {
   min-height: 48px;
 }

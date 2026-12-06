@@ -41,6 +41,7 @@ class Verdict:
     category: Category
     layer: Literal["rules", "laya", "judge", "fallback"]
     reason: str = ""
+    model: str = ""  # the judge model, when the judge decided
 
     @property
     def relevant(self) -> bool:
@@ -218,7 +219,7 @@ async def judge(message: str, history: list[Message], s: Settings, note: str = "
         log.warning("guard: judge returned %r, letting the question through", category)
         return Verdict("relevant", "fallback", "unknown category")
     reason = str(data.get("reason", ""))[:200]
-    return Verdict(category, "judge", f"{reason} ({note})" if note else reason)
+    return Verdict(category, "judge", f"{reason} ({note})" if note else reason, getattr(provider, "model", ""))
 
 
 async def check(message: str, history: list[Message], s: Settings) -> Verdict:
@@ -239,5 +240,5 @@ async def check(message: str, history: list[Message], s: Settings) -> Verdict:
     note = "laya unavailable" if p is None else f"laya unsure, p={p:.3f}"
     verdict = await judging
     if verdict.layer == "judge":
-        return Verdict(verdict.category, "judge", f"{verdict.reason} ({note})")
+        return Verdict(verdict.category, "judge", f"{verdict.reason} ({note})", verdict.model)
     return verdict

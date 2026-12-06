@@ -1,6 +1,6 @@
 import pytest
 
-from app import guard
+from app import guard, quick
 from app.config import settings
 from app.routers import health
 
@@ -16,4 +16,5 @@ def isolated_from_real_services(monkeypatch):
     monkeypatch.setattr(settings, "rag_enabled", False)
     monkeypatch.setattr(settings, "chat_log_enabled", False)
     monkeypatch.setattr(guard, "portfolio_names", lambda: ())
+    monkeypatch.setattr(quick, "portfolio_facts", lambda: None)
     monkeypatch.setattr(settings, "laya_url", "")
