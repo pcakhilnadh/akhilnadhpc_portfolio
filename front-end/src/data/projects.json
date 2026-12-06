@@ -17,7 +17,7 @@
         "Manufacturing"
       ],
       "status": "Development",
-      "startDate": "2026-10-01",
+      "startDate": "2026-11-01",
       "role": "Gen AI Engineer",
       "company": "Recode Solutions",
       "problemStatement": "Teams validating clinical experiments had to extract information from documents, check GDP compliance and track changes across document versions by hand.",
@@ -90,7 +90,8 @@
         "Context Optimization",
         "LLM Orchestration",
         "R&D"
-      ]
+      ],
+      "endDate": "2026-10-31"
     },
     {
       "title": "Intelligent Document Processing & Reconciliation",
@@ -251,6 +252,10 @@
         "Semantic Chunking",
         "Citations",
         "ChromaDB"
+      ],
+      "company": "Air India",
+      "industry": [
+        "Aviation"
       ]
     },
     {
@@ -376,6 +381,241 @@
         "OpenCV",
         "Tesseract",
         "Computer Vision"
+      ]
+    },
+    {
+      "title": "Real-Time Driver Drowsiness Detection System",
+      "slug": "driver-drowsiness-detection",
+      "shortDescription": "Real-time driver monitoring for Renault Nissan that detects fatigue from facial landmarks (eye closure, yawning, head pose) and alerts the driver, running on an NVIDIA Jetson Nano.",
+      "longDescription": "Developed a real-time driver monitoring system for Renault Nissan using MediaPipe Face Mesh and facial landmark analysis to detect driver fatigue through head pose estimation, eye aspect ratio (EAR), prolonged eye closure and yawning detection. Extracted landmark-based features (eye-opening ratios, mouth aspect ratio and head orientation angles) and designed temporal decision logic over consecutive frames to minimise false positives before raising audio and visual alerts inside the vehicle. Optimised the pipeline for edge deployment on an NVIDIA Jetson Nano for low-latency, real-time operation.",
+      "projectType": "Project",
+      "domain": [
+        "Computer Vision",
+        "Edge AI"
+      ],
+      "industry": [
+        "Automotive"
+      ],
+      "status": "Completed",
+      "company": "Nest Digital Private Limited",
+      "problemStatement": "Driver fatigue is a major cause of road accidents, and the vehicle needs to notice it in real time, on in-car hardware, without raising so many false alarms that drivers ignore it.",
+      "workflowSteps": [
+        "Capture the driver's face from an in-cabin camera",
+        "Extract 468 facial landmarks per frame with MediaPipe Face Mesh",
+        "Compute eye aspect ratio (EAR), mouth aspect ratio (MAR) and head pose (pitch, yaw, roll)",
+        "Apply consecutive-frame thresholds to separate real drowsiness from blinks and brief glances",
+        "Raise audio and visual alerts inside the vehicle"
+      ],
+      "businessImpact": [
+        "Real-time fatigue alerts that run entirely on in-vehicle edge hardware",
+        "Temporal decision logic that keeps false alarms low"
+      ],
+      "highlights": [
+        {
+          "label": "Facial landmarks",
+          "value": "468",
+          "category": "Scale"
+        },
+        {
+          "label": "Edge device",
+          "value": "Jetson Nano",
+          "category": "Performance"
+        }
+      ],
+      "models": [
+        {
+          "name": "MediaPipe Face Mesh",
+          "purpose": "Facial landmark extraction (468 landmarks)"
+        }
+      ],
+      "deployment": {
+        "target": "NVIDIA Jetson Nano",
+        "mode": "Real-time, on-device"
+      },
+      "technologies": [
+        "Python",
+        "NVIDIA Jetson Nano"
+      ],
+      "libraries": [
+        "MediaPipe",
+        "OpenCV",
+        "NumPy"
+      ],
+      "skills": [
+        "Computer Vision",
+        "Edge AI",
+        "Feature Engineering"
+      ],
+      "tags": [
+        "Computer Vision",
+        "Driver Monitoring",
+        "MediaPipe",
+        "Head Pose Estimation",
+        "Edge AI",
+        "Jetson Nano"
+      ]
+    },
+    {
+      "title": "Gesture-Based Automotive Infotainment Control",
+      "slug": "gesture-infotainment-control",
+      "shortDescription": "Touchless infotainment control for Renault Nissan: hand tracking and an RNN gesture classifier drive a projected headliner menu, connected to the car's infotainment over TCP/IP.",
+      "longDescription": "Developed a vision-based gesture recognition system for Renault Nissan that lets occupants control the infotainment system without touching it, through a menu projected on the headliner and real-time hand tracking. Hand landmarks from MediaPipe Hands (21 keypoints with x, y, z per frame) feed a custom Recurrent Neural Network (RNN) trained on landmark sequences to recognise dynamic gestures: left and right swipes and clockwise and anticlockwise rotations. Menu items are selected by tracking the index finger, checking bounding-box intersection and requiring a dwell time, so passing hand movements are not mistaken for selections. The system talks to the infotainment unit over TCP/IP on Wi-Fi for media and navigation controls, and positions the projected menu dynamically based on where the hand is detected.",
+      "projectType": "Project",
+      "domain": [
+        "Deep Learning",
+        "Computer Vision",
+        "Human-Computer Interaction"
+      ],
+      "industry": [
+        "Automotive"
+      ],
+      "status": "Completed",
+      "company": "Nest Digital Private Limited",
+      "problemStatement": "Touchscreens pull the driver's attention away from the road; the goal was natural, touchless control of infotainment that reliably tells intentional gestures from ordinary hand movement.",
+      "workflowSteps": [
+        "Track the hand in real time and extract 21 landmarks (x, y, z) per frame with MediaPipe Hands",
+        "Classify sequences of landmarks with a custom RNN into swipe and rotation gestures",
+        "Select menu items by index-finger tracking, bounding-box intersection and dwell-time validation",
+        "Position the projected headliner menu based on where the hand is detected",
+        "Send the resulting media and navigation commands to the infotainment unit over TCP/IP on Wi-Fi"
+      ],
+      "businessImpact": [
+        "Touchless control of media and navigation from a projected headliner interface",
+        "Dwell-time validation that separates deliberate selections from passing hand movements"
+      ],
+      "highlights": [
+        {
+          "label": "Hand landmarks per frame",
+          "value": "21 (x, y, z)",
+          "category": "Scale"
+        },
+        {
+          "label": "Dynamic gestures",
+          "value": "4",
+          "category": "Scale"
+        }
+      ],
+      "models": [
+        {
+          "name": "MediaPipe Hands",
+          "purpose": "Hand landmark extraction (21 keypoints)"
+        },
+        {
+          "name": "Custom RNN",
+          "purpose": "Dynamic gesture classification from landmark sequences"
+        }
+      ],
+      "technologies": [
+        "Python",
+        "TCP/IP"
+      ],
+      "libraries": [
+        "MediaPipe",
+        "OpenCV",
+        "TensorFlow",
+        "Keras"
+      ],
+      "skills": [
+        "Deep Learning",
+        "Computer Vision",
+        "Classification"
+      ],
+      "tags": [
+        "Gesture Recognition",
+        "RNN",
+        "MediaPipe",
+        "Hand Tracking",
+        "Automotive HMI",
+        "Touchless Interface"
+      ]
+    },
+    {
+      "title": "AI-Based Vehicle Collision Avoidance System",
+      "slug": "vehicle-collision-avoidance",
+      "shortDescription": "Vehicle detection, tracking and collision prediction for Renault Nissan, fusing a YOLOv8 camera detector with mmWave RADAR and Kalman-filter tracking, optimised for an NVIDIA Jetson Orin.",
+      "longDescription": "Developed an intelligent vehicle perception pipeline for Renault Nissan that combines camera-based object detection with a TI AWR1843 mmWave RADAR for vehicle localisation, bounding-box estimation and relative velocity measurement. Trained a YOLOv8 detector on a custom collected and annotated dataset to better recognise region-specific vehicles such as auto-rickshaws, clustered RADAR detections to associate them with surrounding traffic, and tracked multiple objects with Kalman filtering to smooth noisy measurements and predict future positions and trajectories for collision prediction. Converted the models from PyTorch to ONNX with quantisation for efficient edge inference on an NVIDIA Jetson Orin, and connected the pipeline to Raspberry Pi based infrastructure over TCP/IP for real-time data exchange and visualisation.",
+      "projectType": "Project",
+      "domain": [
+        "Computer Vision",
+        "Object Detection",
+        "Sensor Fusion",
+        "Edge AI"
+      ],
+      "industry": [
+        "Automotive"
+      ],
+      "status": "Completed",
+      "company": "Nest Digital Private Limited",
+      "problemStatement": "Collision warnings on Indian roads need to recognise local vehicles such as auto-rickshaws and estimate where every nearby vehicle is heading, in real time, on in-vehicle hardware.",
+      "workflowSteps": [
+        "Detect and classify vehicles in camera frames with a custom-trained YOLOv8 model",
+        "Cluster TI AWR1843 mmWave RADAR detections and associate them with the detected vehicles",
+        "Track each vehicle with a Kalman filter to smooth measurements and estimate its state",
+        "Predict future positions and trajectories to flag possible collisions",
+        "Run the optimised (ONNX, quantised) models on an NVIDIA Jetson Orin and share results with Raspberry Pi based infrastructure over TCP/IP"
+      ],
+      "businessImpact": [
+        "Better recognition of region-specific vehicles such as auto-rickshaws through a custom dataset",
+        "Camera and RADAR fusion for position and relative velocity, with trajectory prediction for collision warnings",
+        "Edge-ready models through PyTorch to ONNX conversion and quantisation"
+      ],
+      "highlights": [
+        {
+          "label": "RADAR",
+          "value": "TI AWR1843 mmWave",
+          "category": "Scale"
+        },
+        {
+          "label": "Edge device",
+          "value": "Jetson Orin",
+          "category": "Performance"
+        }
+      ],
+      "models": [
+        {
+          "name": "YOLOv8",
+          "purpose": "Vehicle detection and classification, trained on a custom dataset"
+        },
+        {
+          "name": "Kalman filter",
+          "purpose": "Multi-object tracking and trajectory prediction"
+        }
+      ],
+      "deployment": {
+        "target": "NVIDIA Jetson Orin",
+        "optimisation": "PyTorch to ONNX, quantisation"
+      },
+      "technologies": [
+        "Python",
+        "ONNX",
+        "NVIDIA Jetson Orin",
+        "Raspberry Pi",
+        "TCP/IP"
+      ],
+      "frameworks": [
+        "PyTorch"
+      ],
+      "libraries": [
+        "Ultralytics",
+        "OpenCV",
+        "NumPy",
+        "Scikit-learn"
+      ],
+      "skills": [
+        "Computer Vision",
+        "Object Detection",
+        "Sensor Fusion",
+        "Edge AI",
+        "Model Deployment"
+      ],
+      "tags": [
+        "YOLOv8",
+        "Object Detection",
+        "mmWave RADAR",
+        "Sensor Fusion",
+        "Kalman Filter",
+        "ONNX",
+        "Jetson Orin"
       ]
     },
     {
@@ -745,7 +985,8 @@
         "Fintech"
       ],
       "repoUrl": "https://github.com/pcakhilnadh/MyMoney",
-      "liveUrl": "https://mytracker.akhilnadhpc.in/"
+      "liveUrl": "https://mytracker.akhilnadhpc.in/",
+      "endDate": "2026-11-30"
     },
     {
       "title": "Interactive Portfolio with a 3D AI Avatar",
@@ -820,7 +1061,8 @@
         "PWA"
       ],
       "repoUrl": "https://github.com/pcakhilnadh/akhilnadhpc_portfolio",
-      "liveUrl": "https://www.akhilnadhpc.in/"
+      "liveUrl": "https://www.akhilnadhpc.in/",
+      "endDate": "2026-11-30"
     },
     {
       "title": "Wedding Invitation Website",

@@ -119,8 +119,12 @@ BULLET = "• "
 
 def _period(f: dict[str, str]) -> str:
     """'Oct 2026 - Present' -> ' (Oct 2026 – present)', or '' when there are no dates."""
-    period = f.get("Period", "").replace(" - ", " – ").replace("Present", "present")
-    return f" ({period})" if period else ""
+    start, _, end = f.get("Period", "").partition(" - ")
+    if not start:
+        return ""
+    if not end or end == start:  # one month: "Oct 2026", not "Oct 2026 – Oct 2026"
+        return f" ({start})"
+    return f" ({start} – {end.replace('Present', 'present')})"
 
 
 def _lines(intro: str, items: list[str], outro: str, numbered: bool = False) -> str:

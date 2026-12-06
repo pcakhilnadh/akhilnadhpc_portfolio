@@ -187,3 +187,9 @@ def test_chat_sends_the_section_link_for_quick_answers(monkeypatch):
     r = TestClient(main.app).post("/api/v1/chat", json={"message": "What projects have you built?"})
     assert r.headers["X-Reply-Link"] == "#projects"
     assert r.headers["X-Reply-Link-Label"] == "See all projects"
+
+
+def test_period_collapses_a_single_month():
+    assert quick._period({"Period": "Oct 2026 - Oct 2026"}) == " (Oct 2026)"
+    assert quick._period({"Period": "Oct 2026 - Present"}) == " (Oct 2026 – present)"
+    assert quick._period({}) == ""
