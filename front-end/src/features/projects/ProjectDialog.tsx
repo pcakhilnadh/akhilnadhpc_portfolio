@@ -1,11 +1,41 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { API_ROOT } from "../../config/api";
 import type { Project } from "../../data/types";
 import { period } from "../../lib/dates";
+import { authFetch } from "../auth/session";
 import { kindOf } from "./meta";
 
-/** The full case study in a modal dialog (Esc, the close button or the backdrop close it). */
+type Details = Partial<Project>;
+type Loaded = { slug: string; state: "loading" | "ready" | "error"; details: Details; message?: string };
+
+/**
+ * The full case study in a modal dialog (Esc, the close button or the backdrop close it).
+ * The card fields come with the page; the write-up (overview, problem, approach, steps,
+ * models, impact) is fetched from GET /api/v1/projects/{slug}, for authorised visitors only.
+ */
 export function ProjectDialog({ project: p, onClose }: { project: Project | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+
+  useEffect(() => {
+    if (!p) return;
+    let cancelled = false;
+    setLoaded({ slug: p.slug, state: "loading", details: {} });
+    authFetch(`${API_ROOT}/projects/${p.slug}`)
+      .then(async (res) => {
+        const body = (await res.json().catch(() => ({}))) as { details?: Details; detail?: string };
+        if (cancelled) return;
+        setLoaded(
+          res.ok
+            ? { slug: p.slug, state: "ready", details: body.details ?? {} }
+            : { slug: p.slug, state: "error", details: {}, message: body.detail || "Couldn't load this case study." },
+        );
+      })
+      .catch(() => !cancelled && setLoaded({ slug: p.slug, state: "error", details: {}, message: "Couldn't load this case study." }));
+    return () => {
+      cancelled = true;
+    };
+  }, [p]);
 
   useEffect(() => {
     const d = ref.current;
@@ -23,12 +53,18 @@ export function ProjectDialog({ project: p, onClose }: { project: Project | null
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
     >
-      {p && <Body p={p} onClose={onClose} />}
+      {p && (
+        <Body
+          p={{ ...p, ...(loaded?.slug === p.slug ? loaded.details : {}) }}
+          status={loaded?.slug === p.slug ? loaded : null}
+          onClose={onClose}
+        />
+      )}
     </dialog>
   );
 }
 
-function Body({ p, onClose }: { p: Project; onClose: () => void }) {
+function Body({ p, status, onClose }: { p: Project; status: Loaded | null; onClose: () => void }) {
   const facts = [
     { k: "Type", v: kindOf(p) === "personal" ? "Personal" : "Professional" },
     { k: "Company", v: p.company },
@@ -46,7 +82,13 @@ function Body({ p, onClose }: { p: Project; onClose: () => void }) {
     { k: "Dashboards", v: p.dashboardTools },
   ].filter((s) => s.v && s.v.length > 0);
 
-  const models = (p.models ?? []) as { componentName?: string; modelName?: string; purpose?: string; inferenceLocation?: string }[];
+  const models = (p.models ?? []) as {
+    componentName?: string;
+    modelName?: string;
+    name?: string;
+    purpose?: string;
+    inferenceLocation?: string;
+  }[];
 
   return (
     <div className="pdialog__panel np">
@@ -100,6 +142,13 @@ function Body({ p, onClose }: { p: Project; onClose: () => void }) {
           </ul>
         )}
 
+        {status?.state === "loading" && <p className="pdialog__muted">Loading the case study…</p>}
+        {status?.state === "error" && (
+          <p className="pdialog__muted" role="alert">
+            {status.message}
+          </p>
+        )}
+
         {p.longDescription && (
           <Block title="Overview">
             <p>{p.longDescription}</p>
@@ -128,8 +177,8 @@ function Body({ p, onClose }: { p: Project; onClose: () => void }) {
           <Block title="Models">
             <ul className="pdialog__models">
               {models.map((m) => (
-                <li key={`${m.componentName}-${m.modelName}`}>
-                  <strong>{m.modelName}</strong>
+                <li key={`${m.componentName}-${m.modelName ?? m.name}`}>
+                  <strong>{m.modelName ?? m.name}</strong>
                   <span>
                     {m.componentName}
                     {m.inferenceLocation && ` · ${m.inferenceLocation}`}

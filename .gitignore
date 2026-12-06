@@ -18,3 +18,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Private case-study details: they live in Supabase (scripts/project_details.py pull/push)
+back-end/private/

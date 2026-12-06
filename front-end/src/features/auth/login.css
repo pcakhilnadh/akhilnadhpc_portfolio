@@ -1,0 +1,72 @@
+/* Login popup: same plank look as the case-study dialog, smaller. */
+.login {
+  width: min(420px, calc(100% - 2 * var(--gutter)));
+  max-width: none;
+  margin: auto;
+  padding: 0 10px 10px 0; /* room for the plank's extrusion */
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+}
+.login::backdrop {
+  background: rgb(0 0 0 / 0.78);
+}
+.login__panel {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 36px 28px 30px;
+  background: var(--surface);
+  text-align: center;
+}
+.login__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.login__lock {
+  font-size: 30px;
+  line-height: 1;
+  filter: grayscale(1);
+}
+.login__title {
+  font: 400 clamp(22px, 1.6vw + 14px, 30px) / 1.05 var(--font-display);
+  text-transform: uppercase;
+}
+.login__reason {
+  max-width: 32ch;
+  color: var(--ink-mute);
+  font: 400 14px/1.5 var(--font-body);
+}
+.login__google {
+  min-height: 44px;
+}
+.login__google[aria-busy] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.login__disabled {
+  gap: 10px;
+}
+.login__disabled:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.login__note {
+  color: var(--ink-mute);
+  font: 500 11px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.login__error {
+  color: var(--ink);
+  font: 500 12px/1.4 var(--font-body);
+}
+
+/* The lock on a gated "Case study" button. */
+.lock-icon {
+  font-size: 0.9em;
+  filter: grayscale(1);
+}

@@ -132,6 +132,36 @@ class PortfolioChunk(Base):
     updated_at: Mapped[datetime] = _now()
 
 
+class AuthSession(Base):
+    """A signed-in browser. Tokens are opaque random strings; only their SHA-256 is stored.
+    The short-lived access token goes in the Authorization header, the refresh token in an
+    httpOnly cookie (same scheme as MyMoney)."""
+
+    __tablename__ = "auth_sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid())
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    access_token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    refresh_token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    access_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    refresh_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    user_agent: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _now()
+    last_used_at: Mapped[datetime] = _now()
+
+
+class ProjectDetail(Base):
+    """The private part of a project's case study (overview, problem, approach, steps, models,
+    impact...). The public card fields stay in front-end/src/data/projects.json; these are
+    served only to authorised users by GET /api/v1/projects/{slug}."""
+
+    __tablename__ = "project_details"
+
+    slug: Mapped[str] = mapped_column(String(200), primary_key=True)
+    details: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="{}")
+    updated_at: Mapped[datetime] = _now()
+
+
 class EvalRun(Base):
     __tablename__ = "eval_runs"
     __table_args__ = (Index("ix_eval_runs_kind_created", "kind", "created_at"),)

@@ -13,6 +13,22 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+# A project's case-study write-up. These live only in Supabase (project_details, served to
+# authorised users by GET /api/v1/projects/{slug}), never in the public projects.json.
+PRIVATE_PROJECT_FIELDS = (
+    "longDescription",
+    "problemStatement",
+    "architectureOverview",
+    "workflowSteps",
+    "businessImpact",
+    "models",
+    "datasets",
+    "deployment",
+    "operations",
+    "architectureImage",
+    "images",
+)
+
 # Files the indexer may read. personal.json is deliberately not here.
 DATA_FILES = ("profile", "experience", "projects", "skills", "certifications", "education", "services")
 EXCLUDED_FILES = ("personal",)
@@ -208,12 +224,20 @@ BUILDERS = {
 }
 
 
-def build_chunks(data_dir: Path) -> list[Chunk]:
+def build_chunks(data_dir: Path, project_details: dict[str, dict] | None = None) -> list[Chunk]:
+    """Chunks from the site's JSON. `project_details` (slug -> private case-study fields, from
+    Supabase) is merged into each project first, so the chatbot still knows the full story."""
     chunks: list[Chunk] = []
     for name in DATA_FILES:
         path = data_dir / f"{name}.json"
         if path.exists():
-            chunks += BUILDERS[name](json.loads(path.read_text(encoding="utf-8")))
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if name == "projects" and project_details:
+                data = {
+                    **data,
+                    "projects": [{**p, **project_details.get(p.get("slug"), {})} for p in data.get("projects", [])],
+                }
+            chunks += BUILDERS[name](data)
     sources = [c.source for c in chunks]
     duplicates = {s for s in sources if sources.count(s) > 1}
     if duplicates:

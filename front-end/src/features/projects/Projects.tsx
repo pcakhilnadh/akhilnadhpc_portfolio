@@ -3,6 +3,8 @@ import { Section } from "../../components/ui/Section";
 import { projects } from "../../data/projects";
 import type { Project } from "../../data/types";
 import { track } from "../../lib/analytics";
+import { LoginDialog } from "../auth/LoginDialog";
+import { requestLogin, useSession } from "../auth/session";
 import { ProjectCard } from "./ProjectCard";
 import { ProjectDialog } from "./ProjectDialog";
 import { PROJECT_AREAS } from "./areas";
@@ -29,6 +31,14 @@ export function Projects() {
   const [area, setArea] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("latest");
   const [open, setOpen] = useState<Project | null>(null);
+  const session = useSession();
+  const canRead = Boolean(session.user?.authorised);
+
+  // Case studies are for authorised visitors; everyone else gets the login popup first.
+  const openCaseStudy = (p: Project) =>
+    canRead
+      ? setOpen(p)
+      : requestLogin(`The full case study for “${p.title}” is shared with signed-in visitors.`, () => setOpen(p));
 
   useEffect(() => {
     if (open) track("project_open");
@@ -38,11 +48,11 @@ export function Projects() {
   useEffect(() => {
     const onOpen = (e: Event) => {
       const p = projects.find((x) => x.slug === (e as CustomEvent<string>).detail);
-      if (p) setOpen(p);
+      if (p) openCaseStudy(p);
     };
     window.addEventListener(OPEN_PROJECT_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_PROJECT_EVENT, onOpen);
-  }, []);
+  }, [canRead]);
 
   const counts = useMemo(
     () => ({
@@ -154,7 +164,7 @@ export function Projects() {
         <ul className="pgrid">
           {shown.map((p, i) => (
             <li key={p.slug}>
-              <ProjectCard project={p} index={i + 1} onOpen={() => setOpen(p)} />
+              <ProjectCard project={p} index={i + 1} locked={!canRead} onOpen={() => openCaseStudy(p)} />
             </li>
           ))}
         </ul>
@@ -168,6 +178,7 @@ export function Projects() {
       )}
 
       <ProjectDialog project={open} onClose={() => setOpen(null)} />
+      <LoginDialog />
     </Section>
   );
 }

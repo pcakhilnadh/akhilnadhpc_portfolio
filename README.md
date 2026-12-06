@@ -153,6 +153,28 @@ uv run python -m scripts.check_connectors
 
 Set a monthly spending limit at each paid provider: the built-in per-IP limit counts per server instance only.
 
+### Case studies and sign-in
+
+Project cards are public (`front-end/src/data/projects.json`: title, short description, dates, stack, links, key
+numbers). The case-study write-up (overview, problem, approach, steps, models, impact) lives only in Supabase
+(`project_details`), so it is neither in the site bundle nor in this public repo, and
+`GET /api/v1/projects/{slug}` serves it to authorised visitors only.
+
+Sign-in is Google, the same scheme as MyMoney (`back-end/app/auth.py`): the browser sends a Google ID token to
+`/api/v1/auth/login`, which returns a 15-minute access token and sets a 30-day httpOnly refresh cookie (only hashes
+are stored, in `auth_sessions`). "Authorised" = signed in and, if `PROJECT_DETAILS_ALLOWED` is set, on that list.
+Until `GOOGLE_CLIENT_ID` is set, the "Case study" buttons show a lock and the login popup's button is disabled.
+
+Editing a case study:
+
+```bash
+cd back-end
+uv run python -m scripts.project_details pull     # Supabase -> back-end/private/project_details.json (git-ignored)
+# edit the file, then
+uv run python -m scripts.project_details push
+uv run python -m scripts.index_portfolio          # so the chatbot knows the change
+```
+
 ### Quick answers
 
 Even before the guard, `back-end/app/quick.py` answers the obvious questions with rules and no model call:

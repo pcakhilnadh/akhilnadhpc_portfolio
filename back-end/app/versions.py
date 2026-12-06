@@ -7,7 +7,7 @@ Additive changes (new routes, new optional fields) stay in the current version.
 
 from fastapi import APIRouter
 
-from app.routers import chat, health, insights
+from app.routers import auth, chat, health, insights, projects
 
 CURRENT = "v1"
 
@@ -19,7 +19,7 @@ def _version(*routers: APIRouter) -> APIRouter:
     return version
 
 
-v1 = _version(health.router, chat.router, insights.router)
+v1 = _version(health.router, chat.router, insights.router, auth.router, projects.router)
 
 # Every version still served, oldest first.
 VERSIONS: dict[str, APIRouter] = {"v1": v1}

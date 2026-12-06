@@ -5,7 +5,6 @@
       "title": "NORA: Agentic AI Digital Worker for Medical Device Manufacturing",
       "slug": "nora-agentic-ai-digital-worker",
       "shortDescription": "An agentic AI digital worker for a US medical device manufacturing OEM that extracts information from clinical experiment documents, checks them for Good Documentation Practice (GDP) compliance, and generates AI-driven validation checklists.",
-      "longDescription": "Contributing to NORA, an Agentic AI Digital Worker developed for a US medical device manufacturing OEM. NORA automates the extraction of information from clinical experiment documents, validates them for Good Documentation Practice (GDP) compliance, and uses different versions of clinical documents to generate comprehensive, AI-driven checklists that guide teams in validating their experiments. Also worked on the R&D into LLM cost-performance optimization for NORA (see LLM Cost-Performance Optimization R&D).",
       "projectType": "Project",
       "domain": [
         "Agentic AI",
@@ -20,18 +19,6 @@
       "startDate": "2026-11-01",
       "role": "Gen AI Engineer",
       "company": "Recode Solutions",
-      "problemStatement": "Teams validating clinical experiments had to extract information from documents, check GDP compliance and track changes across document versions by hand.",
-      "businessImpact": [
-        "Automates information extraction and GDP compliance checks on clinical experiment documents",
-        "AI-generated checklists guide teams through experiment validation"
-      ],
-      "workflowSteps": [
-        "Ingest clinical experiment documents",
-        "Extract the required information with LLMs",
-        "Validate the documents for Good Documentation Practice (GDP) compliance",
-        "Compare document versions to generate AI-driven checklists",
-        "Teams use the checklists to validate their experiments"
-      ],
       "tags": [
         "Agentic AI",
         "Document Extraction",
@@ -45,7 +32,6 @@
       "title": "LLM Cost-Performance Optimization R&D",
       "slug": "llm-cost-performance-optimization",
       "shortDescription": "R&D on model selection, prompt engineering, context optimization and orchestration for NORA's LLM workflows, ending in a phased rollout plan that cut inference costs by 30% without losing accuracy.",
-      "longDescription": "Shortly after joining Recode, worked on R&D into optimizing LLM performance and inference cost for NORA, an Agentic AI Digital Worker for a US medical device manufacturing OEM. Evaluated model selection, prompt engineering, context optimization and LLM call orchestration strategies against cost and accuracy, then proposed a solution that could be rolled out in phases, reducing inference costs by 30% without compromising accuracy.",
       "projectType": "POC",
       "domain": [
         "Generative AI",
@@ -71,18 +57,6 @@
           "category": "Accuracy"
         }
       ],
-      "problemStatement": "NORA's LLM workflows over clinical documents were costly to run, and any saving had to keep output accuracy intact in a regulated, compliance-driven domain.",
-      "workflowSteps": [
-        "Compare candidate models on cost and accuracy for each workflow step",
-        "Refine prompts with prompt engineering",
-        "Optimize the context sent to the model",
-        "Rework how LLM calls are orchestrated",
-        "Propose a solution that can be rolled out in phases"
-      ],
-      "businessImpact": [
-        "Inference costs reduced by 30% without compromising accuracy",
-        "A phased rollout plan that lets the savings land without disrupting the product"
-      ],
       "tags": [
         "LLM Cost Optimization",
         "Model Selection",
@@ -97,7 +71,6 @@
       "title": "Intelligent Document Processing & Reconciliation",
       "slug": "intelligent-document-processing-reconciliation",
       "shortDescription": "AI-powered cargo invoice reconciliation platform using OCR, Azure Document Intelligence and multimodal LLMs to automate extraction, validation and discrepancy detection.",
-      "longDescription": "Designed and deployed an end-to-end AI-powered cargo invoice reconciliation platform, leveraging OCR, Azure Document Intelligence, and multimodal LLMs (Azure OpenAI, Gemini, Claude) to automate document extraction, validation, and reconciliation against operational, financial, and contractual data. Implemented automated discrepancy detection and revenue leakage analysis, reducing manual validation effort by 70%, saving 22,000+ hours annually, and addressing ₹2 Cr/month in revenue discrepancies.",
       "projectType": "Project",
       "domain": [
         "Generative AI",
@@ -151,7 +124,6 @@
       "title": "Multi-Agent FinOps Analytics Chatbot",
       "slug": "multi-agent-finops-analytics-chatbot",
       "shortDescription": "LangGraph multi-agent chatbot for conversational financial analytics, with RAG-based SQL template retrieval and a LoRA fine-tuned Text-to-SQL model.",
-      "longDescription": "Built a LangGraph-based multi-agent FinOps Analytics chatbot using Azure OpenAI, FastAPI, Docker, and PgVector. Designed supervisor-driven orchestration with specialized reasoning agents, implementing RAG-based semantic retrieval of SQL templates using Sentence Transformers for query selection and a LoRA fine-tuned Qwen model for Text-to-SQL generation. Integrated self-correcting SQL generation and automated validation to enable conversational financial analytics over enterprise data.",
       "projectType": "Project",
       "domain": [
         "Agentic AI",
@@ -191,7 +163,6 @@
       "title": "Personalized Recommendations & Predictive Analytics",
       "slug": "personalized-recommendations-predictive-analytics",
       "shortDescription": "Personalized recommendations and predictive analytics built on customer behavioral data and deep learning, lifting targeted marketing campaign conversion by 6%.",
-      "longDescription": "Developed personalized recommendation and predictive analytics solutions leveraging customer behavioral data and deep learning, improving targeted marketing campaign conversion by 6%.",
       "projectType": "Project",
       "domain": [
         "Machine Learning",
@@ -211,10 +182,6 @@
           "category": "Business"
         }
       ],
-      "problemStatement": "Marketing campaigns reached customers with the same offers, regardless of how each customer actually behaved.",
-      "businessImpact": [
-        "Improved targeted marketing campaign conversion by 6%"
-      ],
       "technologies": [
         "Python"
       ],
@@ -229,7 +196,6 @@
       "title": "Enterprise RAG Platform for Contextual Document Retrieval",
       "slug": "enterprise-rag-platform",
       "shortDescription": "End-to-end RAG pipeline with semantic chunking and ChromaDB, answering questions over enterprise documents with exact document and page citations.",
-      "longDescription": "Designed and deployed an end-to-end enterprise RAG pipeline using Docling, LlamaIndex, semantic chunking, and ChromaDB for document ingestion, parsing, embedding generation, and contextual retrieval. Integrated LLM-based question answering with exact document and page citations through a FastAPI backend, enabling grounded responses and contextualized information retrieval across unstructured enterprise documents.",
       "projectType": "Project",
       "domain": [
         "RAG",
@@ -262,7 +228,6 @@
       "title": "NLP-Based Maintenance Log Classification",
       "slug": "nlp-maintenance-log-classification",
       "shortDescription": "TF-IDF + SVM pipeline that maps unstructured industrial maintenance descriptions into 50 standardized component categories.",
-      "longDescription": "Developed a production-oriented NLP classification pipeline using TF-IDF representations and SVM to automatically map unstructured industrial maintenance descriptions into 50 standardized component categories. Implemented domain-specific text preprocessing and feature engineering, achieving an F1-score of 0.60 and reducing manual maintenance log triage effort.",
       "projectType": "Project",
       "domain": [
         "NLP",
@@ -303,7 +268,6 @@
       "title": "Predictive Defect Classification for Industrial Components",
       "slug": "predictive-defect-classification",
       "shortDescription": "Production-grade ML that predicts and classifies defects in industrial components for Baker Hughes GE, served through FastAPI with MLflow tracking and automated retraining.",
-      "longDescription": "Architected and deployed production-grade machine learning solutions for predictive defect classification of industrial components at Baker Hughes GE. Built scalable ML pipelines, tracked experiments and managed model versions with MLflow, served models through FastAPI-based REST APIs, containerized applications using Docker, and implemented automated retraining workflows to ensure continuous model performance.",
       "projectType": "Project",
       "domain": [
         "Machine Learning",
@@ -316,17 +280,6 @@
       "status": "Deployed",
       "role": "Senior Software Engineer – ML Engineer",
       "company": "Nest Digital Private Limited",
-      "problemStatement": "Defects in industrial components needed to be caught and classified early, and the models doing it had to stay accurate in production over time.",
-      "workflowSteps": [
-        "Train defect classification models in scalable ML pipelines",
-        "Track experiments and model versions in MLflow",
-        "Serve models through FastAPI REST APIs, containerized with Docker",
-        "Retrain automatically to keep model performance up"
-      ],
-      "businessImpact": [
-        "Predictive defect classification running in production for Baker Hughes GE",
-        "Automated retraining keeps models performing without manual rebuilds"
-      ],
       "technologies": [
         "Python",
         "Docker",
@@ -351,7 +304,6 @@
       "title": "Document Data Extraction for Oil & Gas",
       "slug": "oil-gas-document-data-extraction",
       "shortDescription": "Python-based document data extraction for Oil & Gas companies using OpenCV and Tesseract OCR.",
-      "longDescription": "Spearheaded Python-based document data extraction projects for Oil & Gas companies using OpenCV and Tesseract OCR to pull data out of their documents.",
       "projectType": "Project",
       "domain": [
         "Document AI",
@@ -363,10 +315,6 @@
       "status": "Completed",
       "role": "Senior Software Engineer – ML Engineer",
       "company": "Nest Digital Private Limited",
-      "problemStatement": "Data locked in Oil & Gas companies' documents had to be extracted by hand.",
-      "businessImpact": [
-        "Automated data extraction from Oil & Gas documents"
-      ],
       "technologies": [
         "Python",
         "OCR"
@@ -387,7 +335,6 @@
       "title": "Real-Time Driver Drowsiness Detection System",
       "slug": "driver-drowsiness-detection",
       "shortDescription": "Real-time driver monitoring for Renault Nissan that detects fatigue from facial landmarks (eye closure, yawning, head pose) and alerts the driver, running on an NVIDIA Jetson Nano.",
-      "longDescription": "Developed a real-time driver monitoring system for Renault Nissan using MediaPipe Face Mesh and facial landmark analysis to detect driver fatigue through head pose estimation, eye aspect ratio (EAR), prolonged eye closure and yawning detection. Extracted landmark-based features (eye-opening ratios, mouth aspect ratio and head orientation angles) and designed temporal decision logic over consecutive frames to minimise false positives before raising audio and visual alerts inside the vehicle. Optimised the pipeline for edge deployment on an NVIDIA Jetson Nano for low-latency, real-time operation.",
       "projectType": "Project",
       "domain": [
         "Computer Vision",
@@ -398,18 +345,6 @@
       ],
       "status": "Completed",
       "company": "Nest Digital Private Limited",
-      "problemStatement": "Driver fatigue is a major cause of road accidents, and the vehicle needs to notice it in real time, on in-car hardware, without raising so many false alarms that drivers ignore it.",
-      "workflowSteps": [
-        "Capture the driver's face from an in-cabin camera",
-        "Extract 468 facial landmarks per frame with MediaPipe Face Mesh",
-        "Compute eye aspect ratio (EAR), mouth aspect ratio (MAR) and head pose (pitch, yaw, roll)",
-        "Apply consecutive-frame thresholds to separate real drowsiness from blinks and brief glances",
-        "Raise audio and visual alerts inside the vehicle"
-      ],
-      "businessImpact": [
-        "Real-time fatigue alerts that run entirely on in-vehicle edge hardware",
-        "Temporal decision logic that keeps false alarms low"
-      ],
       "highlights": [
         {
           "label": "Facial landmarks",
@@ -422,16 +357,6 @@
           "category": "Performance"
         }
       ],
-      "models": [
-        {
-          "name": "MediaPipe Face Mesh",
-          "purpose": "Facial landmark extraction (468 landmarks)"
-        }
-      ],
-      "deployment": {
-        "target": "NVIDIA Jetson Nano",
-        "mode": "Real-time, on-device"
-      },
       "technologies": [
         "Python",
         "NVIDIA Jetson Nano"
@@ -459,7 +384,6 @@
       "title": "Gesture-Based Automotive Infotainment Control",
       "slug": "gesture-infotainment-control",
       "shortDescription": "Touchless infotainment control for Renault Nissan: hand tracking and an RNN gesture classifier drive a projected headliner menu, connected to the car's infotainment over TCP/IP.",
-      "longDescription": "Developed a vision-based gesture recognition system for Renault Nissan that lets occupants control the infotainment system without touching it, through a menu projected on the headliner and real-time hand tracking. Hand landmarks from MediaPipe Hands (21 keypoints with x, y, z per frame) feed a custom Recurrent Neural Network (RNN) trained on landmark sequences to recognise dynamic gestures: left and right swipes and clockwise and anticlockwise rotations. Menu items are selected by tracking the index finger, checking bounding-box intersection and requiring a dwell time, so passing hand movements are not mistaken for selections. The system talks to the infotainment unit over TCP/IP on Wi-Fi for media and navigation controls, and positions the projected menu dynamically based on where the hand is detected.",
       "projectType": "Project",
       "domain": [
         "Deep Learning",
@@ -471,18 +395,6 @@
       ],
       "status": "Completed",
       "company": "Nest Digital Private Limited",
-      "problemStatement": "Touchscreens pull the driver's attention away from the road; the goal was natural, touchless control of infotainment that reliably tells intentional gestures from ordinary hand movement.",
-      "workflowSteps": [
-        "Track the hand in real time and extract 21 landmarks (x, y, z) per frame with MediaPipe Hands",
-        "Classify sequences of landmarks with a custom RNN into swipe and rotation gestures",
-        "Select menu items by index-finger tracking, bounding-box intersection and dwell-time validation",
-        "Position the projected headliner menu based on where the hand is detected",
-        "Send the resulting media and navigation commands to the infotainment unit over TCP/IP on Wi-Fi"
-      ],
-      "businessImpact": [
-        "Touchless control of media and navigation from a projected headliner interface",
-        "Dwell-time validation that separates deliberate selections from passing hand movements"
-      ],
       "highlights": [
         {
           "label": "Hand landmarks per frame",
@@ -493,16 +405,6 @@
           "label": "Dynamic gestures",
           "value": "4",
           "category": "Scale"
-        }
-      ],
-      "models": [
-        {
-          "name": "MediaPipe Hands",
-          "purpose": "Hand landmark extraction (21 keypoints)"
-        },
-        {
-          "name": "Custom RNN",
-          "purpose": "Dynamic gesture classification from landmark sequences"
         }
       ],
       "technologies": [
@@ -533,7 +435,6 @@
       "title": "AI-Based Vehicle Collision Avoidance System",
       "slug": "vehicle-collision-avoidance",
       "shortDescription": "Vehicle detection, tracking and collision prediction for Renault Nissan, fusing a YOLOv8 camera detector with mmWave RADAR and Kalman-filter tracking, optimised for an NVIDIA Jetson Orin.",
-      "longDescription": "Developed an intelligent vehicle perception pipeline for Renault Nissan that combines camera-based object detection with a TI AWR1843 mmWave RADAR for vehicle localisation, bounding-box estimation and relative velocity measurement. Trained a YOLOv8 detector on a custom collected and annotated dataset to better recognise region-specific vehicles such as auto-rickshaws, clustered RADAR detections to associate them with surrounding traffic, and tracked multiple objects with Kalman filtering to smooth noisy measurements and predict future positions and trajectories for collision prediction. Converted the models from PyTorch to ONNX with quantisation for efficient edge inference on an NVIDIA Jetson Orin, and connected the pipeline to Raspberry Pi based infrastructure over TCP/IP for real-time data exchange and visualisation.",
       "projectType": "Project",
       "domain": [
         "Computer Vision",
@@ -546,19 +447,6 @@
       ],
       "status": "Completed",
       "company": "Nest Digital Private Limited",
-      "problemStatement": "Collision warnings on Indian roads need to recognise local vehicles such as auto-rickshaws and estimate where every nearby vehicle is heading, in real time, on in-vehicle hardware.",
-      "workflowSteps": [
-        "Detect and classify vehicles in camera frames with a custom-trained YOLOv8 model",
-        "Cluster TI AWR1843 mmWave RADAR detections and associate them with the detected vehicles",
-        "Track each vehicle with a Kalman filter to smooth measurements and estimate its state",
-        "Predict future positions and trajectories to flag possible collisions",
-        "Run the optimised (ONNX, quantised) models on an NVIDIA Jetson Orin and share results with Raspberry Pi based infrastructure over TCP/IP"
-      ],
-      "businessImpact": [
-        "Better recognition of region-specific vehicles such as auto-rickshaws through a custom dataset",
-        "Camera and RADAR fusion for position and relative velocity, with trajectory prediction for collision warnings",
-        "Edge-ready models through PyTorch to ONNX conversion and quantisation"
-      ],
       "highlights": [
         {
           "label": "RADAR",
@@ -571,20 +459,6 @@
           "category": "Performance"
         }
       ],
-      "models": [
-        {
-          "name": "YOLOv8",
-          "purpose": "Vehicle detection and classification, trained on a custom dataset"
-        },
-        {
-          "name": "Kalman filter",
-          "purpose": "Multi-object tracking and trajectory prediction"
-        }
-      ],
-      "deployment": {
-        "target": "NVIDIA Jetson Orin",
-        "optimisation": "PyTorch to ONNX, quantisation"
-      },
       "technologies": [
         "Python",
         "ONNX",
@@ -622,7 +496,6 @@
       "title": "End-to-End Inflight Meal Consumption Analytics",
       "slug": "end-to-end-inflight-meal-consumption-analytics",
       "shortDescription": "AI-powered computer vision platform for automated inflight food waste analytics using edge AI and Azure cloud infrastructure.",
-      "longDescription": "Designed and developed an end-to-end inflight meal consumption analytics platform for automated food waste analysis in airline catering operations. The solution leveraged edge AI using NVIDIA Jetson Orin Nano for real-time tray detection and cloud-based AI pipelines for food classification, depth estimation, and regional consumption analytics. The system automated manual auditing workflows and enabled data-driven catering optimization.",
       "projectType": "Project",
       "domain": [
         "Computer Vision",
@@ -676,201 +549,6 @@
           "category": "Scale"
         }
       ],
-      "problemStatement": "Airline catering teams lacked visibility into meal consumption patterns and inflight food wastage. Existing manual auditing processes were inconsistent, expensive, and non-scalable across multiple regions. The project aimed to automate tray analysis and generate actionable waste analytics using computer vision and cloud AI.",
-      "businessImpact": [
-        "Enabled automated inflight food waste analytics",
-        "Reduced catering overproduction through consumption insights",
-        "Improved sustainability and waste reporting",
-        "Automated manual meal auditing workflows",
-        "Provided region-wise food consumption trends for operational optimization"
-      ],
-      "architectureOverview": "Built a hybrid edge-cloud AI pipeline where conveyor belt tray images were processed on NVIDIA Jetson Orin Nano using YOLOv8 for tray detection and OpenCV for plate validation. Validated images were uploaded to Azure Blob Storage for cloud-based food classification and volumetric estimation pipelines, followed by analytics dashboard generation using Power BI.",
-      "workflowSteps": [
-        "Industrial camera mounted above conveyor belt captures tray movement",
-        "YOLOv8 Nano running on Jetson Orin Nano detects trays in real time",
-        "OpenCV validates fully visible tray boundaries",
-        "Validated tray images uploaded to Azure Blob Storage",
-        "Cloud pipeline performs food classification using EfficientNet",
-        "Depth estimation model predicts remaining food volume",
-        "Waste analytics aggregated region-wise and stored in cloud databases",
-        "Power BI dashboards visualize operational insights"
-      ],
-      "architectureImage": "/assets/projects/inflight-meal-analytics/architecture.png",
-      "datasets": [
-        {
-          "name": "FoodNet",
-          "type": "Public",
-          "description": "Public food image dataset used for food classification model training",
-          "source": "FoodNet"
-        },
-        {
-          "name": "Airline Tray Dataset",
-          "type": "Custom",
-          "description": "Custom annotated tray images collected from inflight catering operations",
-          "size": "50K+ annotated tray images"
-        }
-      ],
-      "models": [
-        {
-          "componentName": "Tray Detection",
-          "modelName": "YOLOv8 Nano",
-          "modelType": "Detection",
-          "purpose": "Real-time tray and plate detection on conveyor belt images",
-          "framework": "PyTorch",
-          "trainingType": "Fine-tuned",
-          "datasetUsed": [
-            "Airline Tray Dataset"
-          ],
-          "metrics": {
-            "accuracy": 0.94,
-            "precision": 0.91,
-            "recall": 0.9,
-            "latency": "<30 ms",
-            "customMetrics": {
-              "mAP50": 0.94
-            }
-          },
-          "optimization": [
-            "TensorRT Optimization",
-            "FP16 Quantization",
-            "ONNX Conversion"
-          ],
-          "inferenceLocation": "Edge",
-          "trainingConfig": {
-            "platform": "Azure ML",
-            "gpu": [
-              "NVIDIA A100"
-            ],
-            "epochs": 100,
-            "batchSize": 32,
-            "optimizer": "AdamW",
-            "learningRate": 0.001,
-            "augmentations": [
-              "Rotation",
-              "Motion Blur",
-              "Brightness Variation",
-              "Occlusion"
-            ],
-            "experimentTracking": [
-              "MLflow"
-            ],
-            "notes": "Model optimized for low-latency edge inference on Jetson Orin Nano"
-          }
-        },
-        {
-          "componentName": "Food Classification",
-          "modelName": "EfficientNet-B3",
-          "modelType": "Classification",
-          "purpose": "Classify food categories from tray images",
-          "framework": "PyTorch",
-          "trainingType": "Transfer Learning",
-          "datasetUsed": [
-            "FoodNet"
-          ],
-          "metrics": {
-            "accuracy": 0.92,
-            "latency": "<100 ms"
-          },
-          "optimization": [
-            "Mixed Precision Inference"
-          ],
-          "inferenceLocation": "Cloud",
-          "trainingConfig": {
-            "platform": "Azure ML",
-            "gpu": [
-              "NVIDIA V100"
-            ],
-            "epochs": 50,
-            "batchSize": 64,
-            "optimizer": "Adam",
-            "learningRate": 0.0005,
-            "scheduler": "Cosine Annealing",
-            "augmentations": [
-              "Random Crop",
-              "Color Jitter",
-              "Illumination Correction"
-            ],
-            "experimentTracking": [
-              "MLflow"
-            ]
-          }
-        },
-        {
-          "componentName": "Food Volume Estimation",
-          "modelName": "MiDaS",
-          "modelType": "Depth Estimation",
-          "purpose": "Estimate remaining food volume using monocular depth estimation",
-          "framework": "PyTorch",
-          "trainingType": "Fine-tuned",
-          "metrics": {
-            "latency": "<150 ms"
-          },
-          "optimization": [
-            "FP16 Inference"
-          ],
-          "inferenceLocation": "Cloud",
-          "trainingConfig": {
-            "platform": "Azure ML",
-            "gpu": [
-              "NVIDIA A100"
-            ],
-            "epochs": 80,
-            "batchSize": 16,
-            "optimizer": "AdamW",
-            "learningRate": 0.0001,
-            "lossFunctions": [
-              "RMSE Loss",
-              "Scale Invariant Depth Loss"
-            ]
-          }
-        }
-      ],
-      "deployment": {
-        "deploymentType": "Hybrid",
-        "edgeDevice": "NVIDIA Jetson Orin Nano",
-        "cloudProvider": "Microsoft Azure",
-        "hostingPlatform": "Azure Kubernetes Service",
-        "runtime": [
-          "TensorRT",
-          "DeepStream SDK",
-          "Docker",
-          "CUDA"
-        ],
-        "apiFramework": "FastAPI",
-        "ciCdTools": [
-          "Azure DevOps"
-        ],
-        "scalability": [
-          "Event-Driven Architecture",
-          "Cloud Horizontal Scaling",
-          "Asynchronous Inference Pipeline"
-        ],
-        "inferenceLatency": "<500 ms end-to-end pipeline latency"
-      },
-      "operations": {
-        "monitoring": [
-          "Azure ML Monitoring",
-          "Prediction Drift Monitoring",
-          "Inference Latency Monitoring",
-          "Model Accuracy Tracking"
-        ],
-        "logging": [
-          "Azure Application Insights",
-          "Centralized Cloud Logging"
-        ],
-        "alerting": [
-          "Inference Failure Alerts",
-          "Data Drift Alerts",
-          "Pipeline Health Alerts"
-        ],
-        "retrainingStrategy": "Monthly retraining using newly collected tray images and human-reviewed low-confidence predictions",
-        "experimentTracking": [
-          "MLflow"
-        ],
-        "dataVersioning": [
-          "DVC"
-        ]
-      },
       "technologies": [
         "Python",
         "Azure",
@@ -901,11 +579,6 @@
         "Power BI"
       ],
       "thumbnailUrl": "/assets/projects/inflight-meal-analytics/thumbnail.png",
-      "images": [
-        "/assets/projects/inflight-meal-analytics/architecture.png",
-        "/assets/projects/inflight-meal-analytics/dashboard.png",
-        "/assets/projects/inflight-meal-analytics/detection-output.png"
-      ],
       "tags": [
         "Computer Vision",
         "Edge AI",
@@ -923,7 +596,6 @@
       "title": "MyTracker: Money, Food & Meal Planning App",
       "slug": "mytracker",
       "shortDescription": "An installable, offline-first personal tracker with three apps in one: expenses and shared group splits, a calorie diary, and household meal planning, with AI that reads bills and food photos.",
-      "longDescription": "Built and shipped a full-stack, offline-first PWA combining three apps: My Money (expenses, income, transfers, accounts, budgets and shared group expenses with settle-up), My Food (a calorie diary with insights) and MyPlate (shared weekly meal plans, prep reminders and an aisle-sorted grocery list). Implemented vision-LLM extraction that turns a photo of a bill into a transaction and a photo of a meal into food entries, with every AI call logged for auditing. Designed a local-first sync engine on IndexedDB with background sync to a FastAPI and PostgreSQL backend, Google sign-in, and email or join-code invites for groups and kitchens.",
       "projectType": "Personal",
       "domain": [
         "Full-Stack Development",
@@ -936,20 +608,6 @@
       "status": "Deployed",
       "startDate": "2026-10-21",
       "role": "Solo developer",
-      "problemStatement": "Expenses, what I eat and what the household cooks were scattered across separate apps and chats, none of which worked well offline or let a partner or flatmates share the same plan.",
-      "architectureOverview": "A React PWA keeps one local database (IndexedDB via Dexie) per app and account, so screens read and write instantly and work offline. A per-app sync engine pushes changes in the background to a versioned FastAPI API (/api/v1), where sign-in, access rules and business rules such as splits and kitchen membership live, on PostgreSQL (Supabase) through SQLAlchemy and Alembic. Bill and food photos go to a vision LLM through a pluggable provider layer.",
-      "workflowSteps": [
-        "Sign in with Google; the app installs to the home screen and opens offline",
-        "Add a transaction, meal or plan: it saves to the phone's local database first",
-        "Background sync sends changes per app to the FastAPI backend and pulls others' updates",
-        "Snap a bill or a plate: a vision LLM proposes the transaction or foods for review",
-        "Groups and kitchens are shared by email invite or a 6-character join code"
-      ],
-      "businessImpact": [
-        "Three trackers in one installable app that works without a connection",
-        "AI bill and food-photo entry removes most manual typing",
-        "Shared groups and kitchens keep households on the same budget, plan and grocery list"
-      ],
       "technologies": [
         "TypeScript",
         "Python",
@@ -992,7 +650,6 @@
       "title": "Interactive Portfolio with a 3D AI Avatar",
       "slug": "akhilnadhpc-portfolio",
       "shortDescription": "This site: a monochrome, installable portfolio where visitors chat with a 3D avatar of me, answering from my real work through RAG, behind a three-layer guardrail with Laya, a System 1 decision model.",
-      "longDescription": "Designed and built my portfolio as a full-stack, installable PWA with an interactive 3D avatar (three.js) that visitors can chat with. Every question passes a three-layer guardrail: instant regex rules, then Laya, a non-generative System 1 decision model that scores relevance in a single forward pass, then a fast LLM judge for anything Laya isn't confident about; Laya and the judge run in parallel, so the extra layer adds no wait. Relevant questions are answered from my own portfolio through hybrid RAG (pgvector and Postgres full-text on Supabase, merged with reciprocal rank fusion), streamed from DeepSeek with an automatic NVIDIA NIM fallback. Every model (chat, fallback, judge, embeddings, eval grader) is a swappable connector configured per role, and each turn is logged with its guard verdict, model, tokens, latency and retrieved sources, in user-ready tables for a coming login. The site also builds a resume PDF in the browser from the same JSON data and shows live visitor insights from the GA4 Data API.",
       "projectType": "Personal",
       "domain": [
         "Generative AI",
@@ -1002,22 +659,6 @@
       "status": "Deployed",
       "startDate": "2026-10-01",
       "role": "Solo developer",
-      "problemStatement": "A static portfolio says little about how I build AI systems. I wanted visitors to talk to me through an avatar, with answers grounded in my real work and safe against off-topic or malicious questions, while keeping it free to host.",
-      "architectureOverview": "One Vercel project with two services: a Vite + React 19 front end (lazy-loaded three.js avatar, PWA) and a FastAPI back end under /api/v1, plus a separate guard service running Laya (ModernBERT-based, CPU). For each question the guard runs regex rules, then Laya's relevance probability, deciding only on confident scores and otherwise using an NVIDIA NIM judge that returns schema-constrained JSON. In parallel, retrieval embeds the question (NVIDIA NIM, 1024 dimensions) and ranks portfolio chunks by vector similarity and full-text match in Supabase Postgres, merging the two rankings with reciprocal rank fusion. The top chunks ground DeepSeek's streamed reply, with NVIDIA NIM as the fallback. Turns are saved to Postgres through SQLAlchemy and Alembic, with Row Level Security on every table.",
-      "workflowSteps": [
-        "Visitor says hi: the portrait gives way to the 3D avatar and the chat",
-        "Guard layer 1: instant regex rules catch secrets, prompt injection, personal questions and greetings",
-        "Guard layer 2: Laya, a System 1 decision model, scores relevance in one forward pass and decides when confident",
-        "Guard layer 3: an LLM judge classifies anything Laya is unsure about",
-        "Meanwhile, hybrid RAG retrieves the portfolio chunks that answer the question",
-        "DeepSeek (or the NVIDIA NIM fallback) streams a grounded answer, word by word, as if the avatar is speaking",
-        "The turn is saved with its guard verdict, model, tokens, latency and sources"
-      ],
-      "businessImpact": [
-        "Visitors can ask about my work and get answers grounded in my real projects instead of scrolling for them",
-        "The layered guardrail keeps the avatar on topic and stops prompt injection and secret-seeking questions, rejecting obvious junk without an LLM call",
-        "Runs on free hosting tiers, with model fallback for uptime"
-      ],
       "technologies": [
         "TypeScript",
         "Python",
@@ -1068,7 +709,6 @@
       "title": "Wedding Invitation Website",
       "slug": "wedding-invitation",
       "shortDescription": "A personal wedding invitation site with an animated, swipeable story timeline, event details with a countdown, a family explorer and a photo gallery.",
-      "longDescription": "Designed and built our wedding invitation website: an animated horizontal story timeline with touch and swipe support, ceremony and reception details with a live countdown, a family tree explorer, a gallery and greetings. Content lives in typed data files so the site is easy to update, and it installs as a PWA.",
       "projectType": "Personal",
       "domain": [
         "Frontend Development"

@@ -4,8 +4,19 @@ import { kindOf, stackOf } from "./meta";
 
 const STACK_SHOWN = 5;
 
-/** A compact, equal-height card; the full case study opens in the dialog. */
-export function ProjectCard({ project: p, index, onOpen }: { project: Project; index: number; onOpen: () => void }) {
+/** A compact, equal-height card; the full case study opens in the dialog (or, when the
+ * visitor isn't authorised, the login popup: `locked` shows a lock on the button). */
+export function ProjectCard({
+  project: p,
+  index,
+  locked = false,
+  onOpen,
+}: {
+  project: Project;
+  index: number;
+  locked?: boolean;
+  onOpen: () => void;
+}) {
   const stack = stackOf(p);
   const extra = stack.length - STACK_SHOWN;
   const where = kindOf(p) === "personal" ? "Personal" : (p.company ?? "Professional");
@@ -48,7 +59,17 @@ export function ProjectCard({ project: p, index, onOpen }: { project: Project; i
       )}
 
       <footer className="pcard__foot">
-        <button type="button" className="np np-btn np-btn--ghost np-btn--sm" onClick={onOpen} aria-label={`Case study: ${p.title}`}>
+        <button
+          type="button"
+          className="np np-btn np-btn--ghost np-btn--sm"
+          onClick={onOpen}
+          aria-label={`Case study: ${p.title}${locked ? " (sign-in required)" : ""}`}
+        >
+          {locked && (
+            <span className="lock-icon" aria-hidden="true">
+              🔒
+            </span>
+          )}
           Case study <span className="arrow" aria-hidden="true">→</span>
         </button>
         {(p.liveUrl || p.repoUrl) && (

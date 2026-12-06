@@ -21,14 +21,20 @@ from app.config import settings
 from app.db import session_scope
 from app.embeddings import get_embedder
 from app.indexing import build_chunks
-from app.models import EMBEDDING_DIMENSIONS, PortfolioChunk
+from app.models import EMBEDDING_DIMENSIONS, PortfolioChunk, ProjectDetail
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "front-end" / "src" / "data"
 BATCH = 16
 
 
+def project_details() -> dict[str, dict]:
+    """The private case-study fields from Supabase, so project chunks keep the full story."""
+    with session_scope() as db:
+        return {row.slug: dict(row.details) for row in db.query(ProjectDetail).all()}
+
+
 async def main(dry_run: bool, force: bool) -> None:
-    chunks = build_chunks(DATA_DIR)
+    chunks = build_chunks(DATA_DIR, project_details())
     print(f"{len(chunks)} chunks from {DATA_DIR}")
     if dry_run:
         for c in chunks:

@@ -18,3 +18,4 @@ def isolated_from_real_services(monkeypatch):
     monkeypatch.setattr(guard, "portfolio_names", lambda: ())
     monkeypatch.setattr(quick, "portfolio_facts", lambda: None)
     monkeypatch.setattr(settings, "laya_url", "")
+    monkeypatch.setattr(settings, "google_client_id", "")  # sign-in off unless a test turns it on

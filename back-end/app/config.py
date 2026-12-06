@@ -123,6 +123,16 @@ class Settings(BaseSettings):
     chat_per_minute: int = 10
     chat_per_day: int = 60
 
+    # ---- Sign-in (Google) and gated project details (app/auth.py) --------------------
+    # The OAuth client id from Google Cloud ("Web application"). Empty = sign-in is off: the
+    # login popup shows a disabled button and nobody can open case-study details.
+    google_client_id: str = ""
+    # Who may read case-study details once signed in: comma-separated emails or "@domain"
+    # entries. Empty = any signed-in Google account.
+    project_details_allowed: str = ""
+    session_cookie_secure: bool | None = None  # None = secure whenever the request is https
+    session_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+
     # ---- GA4 insights (see app/routers/insights.py) ---------------------------------
     ga_property_id: str = ""
     google_client_email: str = ""
