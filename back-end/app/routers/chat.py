@@ -1,6 +1,8 @@
 """POST /api/v1/chat: one visitor question in, the avatar's reply streamed back as plain text.
 
 For each question:
+  0. Quick answers (app/quick.py): greetings, "how are you", "recent projects", "how can I
+     contact you" and other obvious questions are answered by rules, with no model call.
   1. The relevance guard (app/guard.py) decides whether the avatar should answer. Off-topic,
      secret-seeking, instruction-overriding or personal questions get a short in-character reply
      and never reach the chat model.
@@ -20,7 +22,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from app import chatlog, guard, rag
+from app import chatlog, guard, quick, rag
 from app.config import settings
 from app.llm import FallbackChat, LLMError, get_chat_provider
 from app.persona import system_prompt
@@ -80,14 +82,22 @@ async def chat(body: ChatRequest, request: Request):
     turns = conversation(body)
     question, history = turns[-1]["content"], turns[:-1]
 
-    # Retrieval runs while the guard decides; it's dropped if the question is blocked.
-    retrieval = asyncio.create_task(rag.retrieve(question, history, settings))
-    verdict = await guard.check(question, history, settings)
+    # Obvious questions get a rule-based reply straight away: no guard, retrieval or model.
+    ready = await asyncio.to_thread(quick.answer, question, settings)
+    retrieval = None
+    if ready:
+        verdict = guard.Verdict("relevant", "rules", f"quick answer: {ready.intent}")
+    else:
+        # Retrieval runs while the guard decides; it's dropped if the question is blocked.
+        retrieval = asyncio.create_task(rag.retrieve(question, history, settings))
+        verdict = await guard.check(question, history, settings)
     log.info("chat guard: %s via %s (%s)", verdict.category, verdict.layer, verdict.reason)
     guard_headers = {
         "X-Guard-Category": verdict.category,
         "X-Guard-Layer": verdict.layer,
         "X-Guard-Reason": _ascii(verdict.reason, 120),
+        # Who decided: the judge's model id, else the layer ("rules", "laya", "fallback").
+        "X-Guard-Model": _ascii(verdict.model or verdict.layer, 120),
     }
 
     # The turn to save once the reply is done (the user id stays empty until login exists).
@@ -109,18 +119,27 @@ async def chat(body: ChatRequest, request: Request):
     def save_later() -> BackgroundTask | None:
         return BackgroundTask(asyncio.to_thread, chatlog.save_turn, turn, settings) if turn else None
 
-    if not verdict.relevant:
-        retrieval.cancel()
-        reply = guard.REPLIES[verdict.category]
+    if ready or not verdict.relevant:
+        if retrieval:
+            retrieval.cancel()
+        reply = ready.reply if ready else guard.REPLIES[verdict.category]
         if turn:
             turn.reply = reply.strip()
+            turn.provider = "quick" if ready else None
             turn.latency_ms = int((time.perf_counter() - started) * 1000)
+        link_headers = (
+            {"X-Reply-Link": ready.link_href, "X-Reply-Link-Label": _ascii(ready.link_label or "", 60)}
+            if ready and ready.link_href
+            else {}
+        )
         return StreamingResponse(
             spoken(reply),
             media_type="text/plain; charset=utf-8",
-            headers={"Cache-Control": "no-store", **guard_headers},
+            headers={"Cache-Control": "no-store", **guard_headers, **link_headers},
             background=save_later(),
         )
+
+    assert retrieval is not None
 
     try:
         provider = get_chat_provider(settings)

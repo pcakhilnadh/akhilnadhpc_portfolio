@@ -13,18 +13,23 @@ interface Message {
   meta?: ReplyMeta;
 }
 
-/** Show how each reply was decided (guard verdict + model) under the bubble: in `npm run dev`, or with ?debug in the URL. */
+/** Tag each reply with the guard's verdict (relevant / irrelevant): in `npm run dev`, or with ?debug in the URL.
+ * The full details (category, layer, reason, model, sources) stay in the response headers. */
 const DEBUG = import.meta.env.DEV || new URLSearchParams(window.location.search).has("debug");
 
-function metaLabel(meta: ReplyMeta): string {
-  const verdict = meta.category === "relevant" ? "relevant" : `blocked: ${meta.category}`;
-  const reason = meta.reason ? ` (${meta.reason})` : "";
-  const model = meta.model ? ` → ${meta.fallback ? "fallback model" : "model"}: ${meta.model}` : " → guard reply";
-  const context = meta.model ? ` · context: ${meta.sources.length ? meta.sources.join(", ") : "none"}` : "";
-  return `guard: ${verdict} via ${meta.layer}${reason}${model}${context}`;
-}
+/** Starter questions; two are offered at random. The back-end answers each of them straight away
+ * (back-end/app/quick.py), so the model is only needed once the visitor digs deeper. */
+const SUGGESTIONS = [
+  "What projects have you built?",
+  "Which ML models have you used?",
+  "Tell me about your experience",
+  "What are your skills?",
+];
 
-const SUGGESTIONS = ["What projects have you built?", "Which ML tools do you use?", "Tell me about your experience"];
+function pickTwo<T>(items: T[]): T[] {
+  const shuffled = [...items].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, 2);
+}
 
 const TOO_MANY = "You're asking faster than I can think. Give me a minute and ask again.";
 const OFFLINE = "I can't reach my brain right now. Try again in a little while.";
@@ -43,6 +48,9 @@ export function ChatPanel() {
   const logRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [suggestions] = useState(() => pickTwo(SUGGESTIONS));
+  // The reply still streaming in, if any: the avatar keeps talking while it waits for more words.
+  const [live, setLive] = useState<number | null>(null);
   const request = useRef<AbortController | null>(null);
   // One id per opened chat, plus this browser's id, so the back-end can keep the conversation together.
   const ids = useRef({ sessionId: crypto.randomUUID(), visitorId: visitorId() });
@@ -61,10 +69,12 @@ export function ChatPanel() {
     [],
   );
 
-  // Once the 3D avatar is on screen: nod and say hello.
+  // Once the 3D avatar is on screen: nod and say hello, unless the visitor has already started
+  // talking while it loaded (a late greeting would land after their answers).
+  const chatted = useRef(false);
   useEffect(() => {
     if (!ready) return;
-    avatar.say(site.avatarGreeting);
+    if (!chatted.current) avatar.say(site.avatarGreeting);
     avatar.play("Nod");
   }, [ready]);
 
@@ -86,6 +96,12 @@ export function ChatPanel() {
   };
   useEffect(stickToBottom, [messages, waiting]);
 
+  // While a reply is on its way the avatar looks thoughtful.
+  useEffect(() => {
+    avatar.setThinking(busy && waiting);
+    return () => avatar.setThinking(false);
+  }, [busy, waiting]);
+
   function close() {
     returnFocusToSayHi();
     avatar.close();
@@ -100,6 +116,7 @@ export function ChatPanel() {
       .slice(-6)
       .map((m) => ({ role: m.from === "avatar" ? "assistant" : "user", content: m.text }));
 
+    chatted.current = true;
     add("visitor", question);
     setDraft("");
     setWaiting(true);
@@ -108,6 +125,7 @@ export function ChatPanel() {
     const controller = new AbortController();
     request.current = controller;
     const id = nextId.current++;
+    setLive(id);
     let started = false;
     let meta: ReplyMeta | undefined;
     const grow = (chunk: string) => {
@@ -132,6 +150,7 @@ export function ChatPanel() {
       if (!controller.signal.aborted) {
         setWaiting(false);
         setBusy(false);
+        setLive(null);
       }
     }
   }
@@ -156,12 +175,13 @@ export function ChatPanel() {
         {messages.map((m) => (
           <li key={m.id} className={`msg msg--${m.from}`} data-current={m.id === speaking || undefined}>
             <span className="visually-hidden">{m.from === "avatar" ? `${site.firstName}'s avatar: ` : "You: "}</span>
-            {m.from === "avatar" ? <Spoken text={m.text} onGrow={stickToBottom} /> : m.text}
-            {DEBUG && m.meta?.category && (
-              <small className="msg__meta" data-blocked={m.meta.category !== "relevant" || undefined} aria-hidden="true">
-                {metaLabel(m.meta)}
-              </small>
+            {m.from === "avatar" ? <Spoken text={m.text} live={m.id === live} onGrow={stickToBottom} /> : m.text}
+            {m.meta?.link && m.id !== live && (
+              <a className="msg__link" href={m.meta.link.href} onClick={() => avatar.play("Nod")}>
+                {m.meta.link.label} <span aria-hidden="true">↓</span>
+              </a>
             )}
+            {DEBUG && m.meta?.category && <ReplyTags meta={m.meta} />}
           </li>
         ))}
         {waiting && (
@@ -176,7 +196,7 @@ export function ChatPanel() {
       {/* offered once the avatar has said hello, so a question never lands before the greeting */}
       {ready && !waiting && !askedAnything && (
         <div className="chat-panel__suggest" aria-label="Suggested questions">
-          {SUGGESTIONS.map((s) => (
+          {suggestions.map((s) => (
             <button key={s} type="button" className="chat-chip" onClick={() => send(s)}>
               {s}
             </button>
@@ -207,26 +227,89 @@ export function ChatPanel() {
           <span aria-hidden="true">×</span>
         </button>
       </form>
-      <p className="chat-panel__note">Conversations are saved to improve the avatar. Please don't share personal details.</p>
     </div>
   );
 }
 
+/** "nvidia/nemotron-3.5-bolt-e4b" -> "nemotron-3.5-bolt-e4b". */
+const shortModel = (id: string) => id.split("/").pop() || id;
+
 /**
- * An avatar reply, revealed word by word as if the avatar is saying it. The
- * full text is in the DOM from the start for screen readers; only the visible
- * copy is paced. Later, streamed tokens from the backend can feed this directly.
+ * How a reply was produced, under a hairline (dev / ?debug only): relevant or not, what
+ * answered it (a quick rule-based answer, the chat model, or the guardrail), which guard
+ * layer decided, and for blocked questions, why.
  */
-function Spoken({ text, onGrow }: { text: string; onGrow: () => void }) {
+function ReplyTags({ meta }: { meta: ReplyMeta }) {
+  const blocked = meta.category !== "relevant";
+  const quick = meta.reason?.startsWith("quick answer") ?? false;
+  // ⚡ quick answer, 🤖 the chat model, 🛡️ the guard (what caught the question).
+  const source = quick
+    ? "⚡ quick answer"
+    : meta.model
+      ? `🤖 ${shortModel(meta.model)}${meta.fallback ? " · fallback" : ""}`
+      : null;
+  // What caught the question: the judge model, Laya or the regex rules (quick answers say so above).
+  const catcher = meta.guardModel ?? meta.layer;
+  const layer = !quick && catcher ? `🛡️ ${shortModel(catcher)}` : null;
+  // Why a question was blocked; relevant replies need no explanation. "(laya unavailable)" only
+  // means the Laya service isn't running (it isn't deployed on Vercel), so it's left out.
+  const reason = blocked && meta.reason ? meta.reason.replace(/\s*\(laya unavailable\)\s*$/, "") || null : null;
+  return (
+    <span className="msg__meta" aria-hidden="true">
+      <span className="msg__tags">
+        <small className="msg__tag" data-strong={blocked || undefined}>
+          {blocked ? "irrelevant" : "relevant"}
+        </small>
+        {source && <small className="msg__tag">{source}</small>}
+        {layer && <small className="msg__tag">{layer}</small>}
+      </span>
+      {reason && <small className="msg__reason">{reason}</small>}
+    </span>
+  );
+}
+
+/** Per word, and the extra breath after punctuation, in ms: quicker than real speech, but with its rhythm. */
+const WORD_MS = 55;
+const PAUSE_MS: [RegExp, number][] = [
+  [/[.!?…]["')\]]*$/, 320],
+  [/[,;:—–]["')\]]*$/, 160],
+];
+
+/**
+ * An avatar reply, revealed word by word as if the avatar is saying it, with
+ * the mouth moving while words appear and resting at each pause. The full text
+ * is in the DOM from the start for screen readers; only the visible copy is paced.
+ * Streamed replies grow `text` as they arrive and the reveal follows along.
+ */
+function Spoken({ text, live, onGrow }: { text: string; live: boolean; onGrow: () => void }) {
   const reducedMotion = useReducedMotion();
   const words = text.split(/(\s+)/);
   const [shown, setShown] = useState(reducedMotion ? words.length : 0);
+  const me = useRef(Symbol("spoken"));
 
   useEffect(() => {
-    if (shown >= words.length) return;
-    const t = window.setTimeout(() => setShown((n) => n + 2), 45);
-    return () => window.clearTimeout(t);
-  }, [shown, words.length]);
+    const who = me.current;
+    if (shown >= words.length) {
+      // Caught up with a reply that is still streaming: keep talking until the rest arrives.
+      avatar.setTalking(who, live && !reducedMotion);
+      return;
+    }
+    const last = words[shown - 2] ?? "";
+    const pause = PAUSE_MS.find(([re]) => re.test(last))?.[1] ?? 0;
+    // Mouth still during the breath after a sentence or clause, moving while words come.
+    avatar.setTalking(who, pause === 0);
+    const resume = pause ? window.setTimeout(() => avatar.setTalking(who, true), pause) : 0;
+    const t = window.setTimeout(() => setShown((n) => n + 2), WORD_MS + pause);
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(resume);
+    };
+  }, [shown, words.length, live]);
+
+  useEffect(() => {
+    const who = me.current;
+    return () => avatar.setTalking(who, false);
+  }, []);
 
   useEffect(onGrow, [shown]);
 
@@ -235,8 +318,36 @@ function Spoken({ text, onGrow }: { text: string; onGrow: () => void }) {
     <>
       <span className="visually-hidden">{text}</span>
       <span aria-hidden="true" className="msg__spoken" data-done={done || undefined}>
-        {words.slice(0, shown).join("")}
+        <Lines text={words.slice(0, shown).join("")} />
       </span>
+    </>
+  );
+}
+
+/** A list item line: "• ", "- " or "1. " at the start. */
+const ITEM = /^\s*(?:[•\-*]|\d+\.)\s+/;
+
+/**
+ * Replies are plain text; each line is shown on its own, and list lines ("• " / "1. ")
+ * get a hanging indent so wrapped items stay aligned. "- " and "* " are shown as "•".
+ */
+function Lines({ text }: { text: string }) {
+  return (
+    <>
+      {text
+        .split("\n")
+        .map((line) => line.trimEnd())
+        .filter((line, i, all) => line || (i > 0 && i < all.length - 1 && all[i - 1] !== ""))
+        .map((line, i) => {
+          const mark = line.match(ITEM)?.[0].trim();
+          if (!mark) return <span key={i} className="msg__line">{line}</span>;
+          return (
+            <span key={i} className="msg__line msg__item">
+              <span className="msg__mark">{/^\d/.test(mark) ? mark : "•"}</span>
+              {line.replace(ITEM, "")}
+            </span>
+          );
+        })}
     </>
   );
 }

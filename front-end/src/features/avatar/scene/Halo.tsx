@@ -75,9 +75,10 @@ export function Halo() {
     const k = (camZ + depth) / camZ;
     m.position.set(stage.head.x * k, stage.head.y * k, -depth);
 
-    const pulse = calm ? 1 : 1 + 0.025 * Math.sin(state.clock.elapsedTime * 1.1);
+    const time = state.clock.elapsedTime;
+    const pulse = calm ? 1 : 1 + 0.025 * Math.sin(time * 1.1) + 0.035 * stage.thinking * Math.sin(time * 3.2);
     m.scale.setScalar(damp(m.scale.x, hs * 1.95 * k * pulse * (1 + stage.excite * 0.06), 6, dt));
-    if (!calm) m.rotation.z += dt * 0.05;
+    if (!calm) m.rotation.z += dt * (0.05 + 0.5 * stage.thinking);
   });
 
   return (

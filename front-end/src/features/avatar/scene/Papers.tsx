@@ -70,6 +70,8 @@ interface PaperBody {
   angle: number;
   radius: number;
   speed: number;
+  /** Accumulated orbit angle, so the speed can change (faster while thinking) without jumps. */
+  orbit: number;
   depth: number;
   scale: number;
   phase: number;
@@ -87,6 +89,7 @@ function makeBodies(count: number): PaperBody[] {
     angle: (i / count) * Math.PI * 2 + rand(-0.3, 0.3),
     radius: rand(0.55, 1),
     speed: rand(0.03, 0.08) * (Math.random() < 0.5 ? -1 : 1),
+    orbit: 0,
     // Behind the figure (in front of the halo), at varied depths for parallax.
     depth: rand(-1.5, -0.35),
     scale: rand(0.7, 1.2),
@@ -173,6 +176,8 @@ export function Papers({ count }: { count: number }) {
     const vw = stage.view.x;
     const vh = stage.view.y;
     const calm = stage.reducedMotion ? 0.15 : 1;
+    // While the avatar thinks, the pages whirl as if it is leafing through its notes.
+    const rush = 1 + 4 * stage.thinking;
 
     bodies.forEach((b, i) => {
       const mesh = meshes.current[i];
@@ -186,7 +191,8 @@ export function Papers({ count }: { count: number }) {
         b.pos.copy(pointerWorld);
       } else {
         // Orbit "home", spread across the stage around the head.
-        const a = b.angle + time * b.speed * calm;
+        b.orbit += dt * b.speed * calm * rush;
+        const a = b.angle + b.orbit;
         tmpTarget.set(
           stage.head.x * 0.45 + Math.cos(a) * b.radius * vw * 0.46,
           stage.head.y * 0.4 + Math.sin(a) * b.radius * vh * 0.44 + Math.sin(time * 0.8 + b.phase) * hs * 0.04 * calm,
@@ -221,9 +227,9 @@ export function Papers({ count }: { count: number }) {
       }
 
       b.angVel.multiplyScalar(Math.exp(-1.2 * dt));
-      b.rot.x += (b.spin.x * calm + b.angVel.x) * dt;
-      b.rot.y += (b.spin.y * calm + b.angVel.y) * dt;
-      b.rot.z += (b.spin.z * calm + b.angVel.z) * dt;
+      b.rot.x += (b.spin.x * calm * rush + b.angVel.x) * dt;
+      b.rot.y += (b.spin.y * calm * rush + b.angVel.y) * dt;
+      b.rot.z += (b.spin.z * calm * rush + b.angVel.z) * dt;
 
       mesh.position.copy(b.pos);
       mesh.rotation.set(b.rot.x, b.rot.y, b.rot.z);

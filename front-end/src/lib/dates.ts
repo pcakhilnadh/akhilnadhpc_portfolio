@@ -43,5 +43,7 @@ export function formatMonths(total: number): string {
 
 /** "Dec 2019 – Oct 2024" or "Oct 2024 – Present" */
 export function period(start: string, end?: string): string {
+  // One month reads as "Oct 2026", not "Oct 2026 – Oct 2026".
+  if (end && monthYear(end) === monthYear(start)) return monthYear(start);
   return `${monthYear(start)} – ${end ? monthYear(end) : "Present"}`;
 }

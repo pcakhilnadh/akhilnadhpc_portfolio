@@ -17,12 +17,16 @@ export interface ReplyMeta {
   /** rules | judge | fallback */
   layer: string | null;
   reason: string | null;
+  /** Who decided: the judge's model id, or the layer ("rules", "laya", "fallback"). */
+  guardModel: string | null;
   /** Which chat model answered; null when the guard answered instead. */
   model: string | null;
   /** True when the main chat model failed and the fallback model answered. */
   fallback: boolean;
   /** Portfolio chunks the answer was based on (RAG), e.g. ["projects/mytracker", ...]. */
   sources: string[];
+  /** A section of the page with the full story (quick answers), shown as a link under the reply. */
+  link: { href: string; label: string } | null;
 }
 
 /** Which conversation and which browser a message belongs to (stored with the chat log). */
@@ -86,8 +90,10 @@ export async function streamChat(
     layer: res.headers.get("x-guard-layer"),
     reason: res.headers.get("x-guard-reason"),
     model: res.headers.get("x-llm-model"),
+    guardModel: res.headers.get("x-guard-model"),
     fallback: res.headers.get("x-llm-fallback") === "1",
     sources: (res.headers.get("x-rag-sources") ?? "").split(",").filter(Boolean),
+    link: sectionLink(res.headers.get("x-reply-link"), res.headers.get("x-reply-link-label")),
   });
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -96,4 +102,9 @@ export async function streamChat(
     if (done) break;
     if (value) onText(value);
   }
+}
+
+/** Only in-page anchors ("#projects"), never an arbitrary URL from a header. */
+function sectionLink(href: string | null, label: string | null): ReplyMeta["link"] {
+  return href && /^#[a-z][a-z0-9-]*$/.test(href) ? { href, label: label || "Read more" } : null;
 }
